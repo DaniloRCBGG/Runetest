@@ -1,28 +1,32 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Check, Minus, Plus, Search, Send, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, CircleDashed, Minus, Plus, ScanBarcode, Search, Send, UserPlus, X } from 'lucide-react';
 import { db } from '../../data/db';
 import { SALA_ALMOX } from '../../data/seed';
 import { semAcento } from '../../data/inventario';
-import type { Servidor } from '../../data/types';
+import type { Bem, Servidor } from '../../data/types';
 import { despachar, salvarServidor } from '../../almox/servico';
+import { faltamConferir, type Conferencia } from '../../almox/conferencia';
 import { SETORES } from '../../almox/seedAlmox';
 import { reais } from '../../almox/dinheiro';
 import { IconeTipo } from '../../components/IconeTipo';
 import { irPara, linkAlmox, linkGuia } from '../../router';
 import { Passo, iniciais, qtdUnidade } from './comum';
+import { ConferenciaBens } from './ConferenciaBens';
 
 export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
   const servidores = useLiveQuery(() => db.servidores.toArray(), []);
   const materiais = useLiveQuery(() => db.materiais.orderBy('codigo').toArray(), []);
   const bensAlmox = useLiveQuery(() => db.bens.where('sala').equals(SALA_ALMOX).sortBy('numero'), []);
+  const cadastro = useLiveQuery(() => db.bens.toArray(), []);
 
   const [matricula, setMatricula] = useState('');
   const [buscaServ, setBuscaServ] = useState('');
   const [novoAberto, setNovoAberto] = useState(false);
   const [qtd, setQtd] = useState<Record<string, number>>(() => (itemInicial.startsWith('MAT-') ? { [itemInicial]: 1 } : {}));
   const [bens, setBens] = useState<Set<string>>(() => new Set(itemInicial && !itemInicial.startsWith('MAT-') ? [itemInicial] : []));
+  const [conferencias, setConferencias] = useState<Record<string, Conferencia>>({});
   const [obs, setObs] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -41,6 +45,10 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
   const total = linhasConsumo.reduce((t, m) => t + qtd[m.codigo] * m.custoMedio, 0);
   const nItens = linhasConsumo.length + bensValidos.length;
   const excedido = linhasConsumo.find((m) => qtd[m.codigo] > m.saldo);
+  const pendentes = faltamConferir(
+    bensValidos.map((b) => b.numero),
+    conferencias,
+  );
 
   function mudarQtd(codigo: string, valor: number, max: number) {
     const v = Math.max(0, Math.min(max, Math.floor(valor) || 0));
@@ -53,16 +61,27 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
       else n.add(numero);
       return n;
     });
+    // Tirar um bem do despacho descarta a conferência dele.
+    setConferencias(({ [numero]: _, ...resto }) => resto);
+  }
+  function conferir(numero: string, c: Conferencia) {
+    setConferencias((atual) => ({ ...atual, [numero]: c }));
+  }
+  function incluirEConferir(bem: Bem, c: Conferencia) {
+    setBens((b) => new Set(b).add(bem.numero));
+    conferir(bem.numero, c);
+    toast.success(`${bem.numero} incluído no despacho`, { description: bem.descricao });
   }
 
   async function enviar() {
-    if (!servidor || !nItens || excedido) return;
+    if (!servidor || !nItens || excedido || pendentes.length) return;
     setEnviando(true);
     try {
       const d = await despachar(db, {
         servidor,
         consumo: linhasConsumo.map((m) => ({ codigo: m.codigo, quantidade: qtd[m.codigo] })),
         bens: bensValidos.map((b) => b.numero),
+        conferencias,
         observacao: obs,
       });
       toast.success(`Despacho ${d.id} registrado`, {
@@ -210,7 +229,22 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
             )}
           </Passo>
 
-          <Passo n={3} titulo="Observação (opcional)">
+          {bensValidos.length > 0 && (
+            <Passo n={3} titulo="Conferência dos bens">
+              <p className="nota passo-nota">
+                Antes de despachar, leia a etiqueta de tombamento de cada bem para confirmar que é ele mesmo que está saindo.
+              </p>
+              <ConferenciaBens
+                bens={bensValidos}
+                conferencias={conferencias}
+                cadastro={cadastro ?? []}
+                aoConferir={conferir}
+                aoIncluir={incluirEConferir}
+              />
+            </Passo>
+          )}
+
+          <Passo n={bensValidos.length ? 4 : 3} titulo="Observação (opcional)">
             <textarea id="tObsDesp" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: reposição mensal do setor" />
           </Passo>
         </div>
@@ -242,8 +276,15 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
               </li>
             ))}
             {bensValidos.map((b) => (
-              <li key={b.numero}>
-                <span>{b.descricao}</span>
+              <li key={b.numero} className={conferencias[b.numero] ? 'resumo-conferido' : 'resumo-pendente'}>
+                <span>
+                  {conferencias[b.numero] ? (
+                    <CircleCheck size={15} aria-label="conferido" />
+                  ) : (
+                    <CircleDashed size={15} aria-label="não conferido" />
+                  )}{' '}
+                  {b.descricao}
+                </span>
                 <span className="mono">{b.numero}</span>
               </li>
             ))}
@@ -254,7 +295,16 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
             <strong>{reais(total)}</strong>
           </div>
           {excedido && <p className="aviso">Quantidade de {excedido.nome} maior que o saldo.</p>}
-          <button className="btn confirma largo grande" onClick={enviar} disabled={!servidor || !nItens || !!excedido || enviando}>
+          {pendentes.length > 0 && (
+            <p className="aviso aviso-conf" role="status">
+              <ScanBarcode size={17} /> Falta conferir {pendentes.length} {pendentes.length === 1 ? 'bem' : 'bens'}: leia a etiqueta de tombamento.
+            </p>
+          )}
+          <button
+            className="btn confirma largo grande"
+            onClick={enviar}
+            disabled={!servidor || !nItens || !!excedido || pendentes.length > 0 || enviando}
+          >
             <Send size={19} /> Despachar e dar baixa
           </button>
           <p className="nota resumo-nota">

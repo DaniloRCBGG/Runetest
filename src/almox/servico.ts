@@ -9,6 +9,7 @@ import type { Bem, Despacho, Entrada, Fornecedor, ItemDespacho, ItemEntrada, Mat
 import { soDigitos, validarCnpj } from './cnpj';
 import { entrar, proximoCodigoMaterial, proximoNumero, proximosTombamentos, sair } from './estoque';
 import { OPERADOR } from './seedAlmox';
+import { conferenciaValida, type Conferencia } from './conferencia';
 
 const tabelasAlmox = (b: BancoPatrimonio) => [b.materiais, b.movEstoque, b.despachos, b.entradas, b.fornecedores, b.servidores, b.bens, b.movimentacoes];
 
@@ -45,6 +46,8 @@ export interface PedidoDespacho {
   consumo: { codigo: string; quantidade: number }[];
   /** Números de tombamento de bens guardados no almoxarifado. */
   bens: string[];
+  /** Conferência de cada bem (etiqueta lida ou número digitado). Obrigatória. */
+  conferencias?: Readonly<Record<string, Conferencia | undefined>>;
   observacao?: string;
   quando?: number;
 }
@@ -61,6 +64,9 @@ export async function despachar(banco: BancoPatrimonio, pedido: PedidoDespacho):
   for (const { codigo, quantidade } of pedido.consumo) qtd.set(codigo, (qtd.get(codigo) ?? 0) + quantidade);
   const bens = [...new Set(pedido.bens)];
   if (!qtd.size && !bens.length) throw new Error('Inclua ao menos um item no despacho.');
+  const semConferencia = bens.filter((n) => !conferenciaValida(n, pedido.conferencias?.[n]));
+  if (semConferencia.length)
+    throw new Error(`Confira a etiqueta antes de despachar: ${semConferencia.join(', ')} ainda não ${semConferencia.length === 1 ? 'foi conferido' : 'foram conferidos'}.`);
   const s = pedido.servidor;
 
   return banco.transaction('rw', tabelasAlmox(banco), async () => {
@@ -92,7 +98,8 @@ export async function despachar(banco: BancoPatrimonio, pedido: PedidoDespacho):
       const m = { ...mov(bem, 'Despacho', servidor.sala, `${id} · ${servidor.nome} (mat. ${servidor.matricula})`), quando };
       await banco.bens.update(numero, { sala: servidor.sala, responsavel: servidor.nome });
       await banco.movimentacoes.add(m);
-      itens.push({ kind: 'permanente', numero, descricao: bem.descricao, tipo: bem.tipo });
+      const c = pedido.conferencias![numero]!;
+      itens.push({ kind: 'permanente', numero, descricao: bem.descricao, tipo: bem.tipo, conferido: { quando: c.quando, via: c.via, lido: c.lido } });
     }
 
     const despacho: Despacho = {

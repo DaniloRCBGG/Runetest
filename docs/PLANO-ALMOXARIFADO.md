@@ -41,12 +41,21 @@ e some do estoque na saída. Material **permanente** (cadeiras, mesas) recebe
    setor e sala. Dá para cadastrar um servidor novo na hora.
 2. **Itens**: materiais de consumo (quantidade limitada ao saldo) e/ou bens
    permanentes que estão no almoxarifado.
-3. **Despachar e dar baixa** — numa única transação do banco:
+3. **Conferência dos bens** (só quando há bem permanente): antes de concluir,
+   lê-se a etiqueta de tombamento de cada bem (câmera ou foto) para confirmar
+   que é ele mesmo que está saindo. O app diz se o número lido **confere**, se
+   **já foi conferido**, se é de um bem **fora do despacho** (se estiver
+   guardado, dá para incluí-lo) ou se **não está cadastrado**. Etiqueta
+   ilegível: digita-se o número, e a guia registra que foi digitado.
+   O botão de despachar só libera com todos conferidos, e o serviço recusa
+   o despacho sem conferência válida (o número lido tem de bater com o bem).
+4. **Despachar e dar baixa** — numa única transação do banco:
    - subtrai o saldo, grava o movimento de saída (custo médio, saldo após);
    - bens permanentes passam para a sala e a responsabilidade do servidor
      (movimentação “Despacho” no histórico do bem);
    - gera a **Guia de remessa** `GR-AAAA-NNNN`.
-4. Guia (`#/guia/GR-…`): documento para imprimir com itens, valores, termo de
+5. Guia (`#/guia/GR-…`): documento para imprimir com itens, valores, como
+   cada bem foi conferido (leitura, foto ou número digitado, com a hora), termo de
    responsabilidade (quando há bem permanente) e linhas de assinatura.
    Ações: **Confirmar recebimento** (servidor atesta) e **Cancelar e estornar**.
 
@@ -88,6 +97,7 @@ com os saldos (gerados pelas mesmas funções de cálculo do app).
 ```
 src/almox/
   estoque.ts      cálculo puro: custo médio, entrada, saída, situação, numeração
+  conferencia.ts  avalia o número lido contra os bens do despacho
   cnpj.ts         validação e máscara de CNPJ
   dinheiro.ts     centavos ↔ R$
   servico.ts      despachar, confirmar, cancelar/estornar, registrar entrada,
@@ -95,7 +105,7 @@ src/almox/
   seedAlmox.ts    catálogo, fornecedores, servidores e documentos de exemplo
 src/screens/almox/
   TelaAlmox.tsx, TelaMaterial.tsx, TelaDespachar.tsx, TelaGuia.tsx,
-  TelaReceber.tsx, TelaEntrada.tsx
+  TelaReceber.tsx, TelaEntrada.tsx, ConferenciaBens.tsx (leitor da conferência)
 ```
 
 ## 5. Testes
@@ -107,6 +117,8 @@ src/screens/almox/
   estoque, atesto definitivo soma e cria bens, fornecedor novo é cadastrado.
 - Migração v2 → v3 preserva bens e histórico; seed coerente (saldo = soma da
   ficha de estoque).
+- Conferência: número lido confere, repetido, fora do despacho, desconhecido;
+  despacho sem conferência ou com número trocado é recusado sem efeito parcial.
 - Rotas novas.
 - Fluxo no navegador (Playwright): despachar, imprimir guia, confirmar,
   receber nova leva com fornecedor novo, atestar, ver tombamentos.

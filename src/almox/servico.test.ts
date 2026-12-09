@@ -19,6 +19,8 @@ afterEach(async () => {
 });
 
 const ANA = SERVIDORES_INICIAIS[0];
+/** Conferência por leitura para os bens do pedido (como a tela faz). */
+const lidos = (...nums: string[]) => Object.fromEntries(nums.map((n) => [n, { quando: 1, via: 'leitura' as const, lido: n }]));
 const ano = new Date().getFullYear();
 
 describe('dados de exemplo do almoxarifado', () => {
@@ -54,6 +56,7 @@ describe('despacho', () => {
       servidor: ANA,
       consumo: [{ codigo: 'MAT-0001', quantidade: 5 }, { codigo: 'MAT-0001', quantidade: 3 }],
       bens: ['0012351'],
+      conferencias: lidos('0012351'),
       observacao: ' urgente ',
     });
     expect(d.id).toBe(`GR-${ano}-0004`);
@@ -62,6 +65,7 @@ describe('despacho', () => {
     expect(d.itens).toHaveLength(2);
     const depois = (await b.materiais.get('MAT-0001'))!;
     expect(depois.saldo).toBe(antes.saldo - 8);
+    expect(d.itens[1]).toMatchObject({ kind: 'permanente', numero: '0012351', conferido: { via: 'leitura', lido: '0012351' } });
     const linha = (await b.movEstoque.where('documento').equals(d.id).toArray())[0];
     expect(linha).toMatchObject({ tipo: 'Saída', quantidade: 8, saldoApos: depois.saldo, contraparte: 'Ana Ribeiro · Tecnologia da Informação' });
     const bem = (await b.bens.get('0012351'))!;
@@ -75,7 +79,7 @@ describe('despacho', () => {
     const b = novoBanco();
     const antes = (await b.materiais.get('MAT-0001'))!;
     await expect(
-      despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0001', quantidade: 1 }, { codigo: 'MAT-0006', quantidade: 1 }], bens: ['0012351'] }),
+      despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0001', quantidade: 1 }, { codigo: 'MAT-0006', quantidade: 1 }], bens: ['0012351'], conferencias: lidos('0012351') }),
     ).rejects.toThrow(/Caixa-arquivo.*insuficiente/);
     expect((await b.materiais.get('MAT-0001'))!.saldo).toBe(antes.saldo);
     expect((await b.bens.get('0012351'))!.sala).toBe('Almoxarifado');
@@ -84,7 +88,7 @@ describe('despacho', () => {
 
   it('recusa bem fora do almoxarifado, despacho vazio e servidor desconhecido', async () => {
     const b = novoBanco();
-    await expect(despachar(b, { servidor: ANA, consumo: [], bens: ['0012345'] })).rejects.toThrow(/não está no almoxarifado/);
+    await expect(despachar(b, { servidor: ANA, consumo: [], bens: ['0012345'], conferencias: lidos('0012345') })).rejects.toThrow(/não está no almoxarifado/);
     await expect(despachar(b, { servidor: ANA, consumo: [], bens: [] })).rejects.toThrow(/ao menos um item/);
     await expect(despachar(b, { servidor: { ...ANA, matricula: '99999' }, consumo: [{ codigo: 'MAT-0001', quantidade: 1 }], bens: [] })).rejects.toThrow(/não cadastrado/);
   });
@@ -92,7 +96,7 @@ describe('despacho', () => {
   it('confirmar recebimento e cancelar com estorno', async () => {
     const b = novoBanco();
     const saldo0 = (await b.materiais.get('MAT-0003'))!.saldo;
-    const d = await despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0003', quantidade: 2 }], bens: ['0013007'] });
+    const d = await despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0003', quantidade: 2 }], bens: ['0013007'], conferencias: lidos('0013007') });
     const c = await cancelarDespacho(b, d.id, 'Setor pediu errado');
     expect(c.status).toBe('cancelado');
     expect((await b.materiais.get('MAT-0003'))!.saldo).toBe(saldo0);
@@ -104,6 +108,31 @@ describe('despacho', () => {
     const d2 = await despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0003', quantidade: 1 }], bens: [] });
     expect((await confirmarRecebimento(b, d2.id)).status).toBe('recebido');
     await expect(cancelarDespacho(b, d2.id, '')).rejects.toThrow(/em trânsito/);
+  });
+});
+
+describe('conferência obrigatória dos bens', () => {
+  it('sem conferência, ou conferido com outro número, não despacha nada', async () => {
+    const b = novoBanco();
+    const saldo = (await b.materiais.get('MAT-0001'))!.saldo;
+    const pedido = { servidor: ANA, consumo: [{ codigo: 'MAT-0001', quantidade: 1 }], bens: ['0012351', '0013007'] };
+    await expect(despachar(b, pedido)).rejects.toThrow(/0012351, 0013007 ainda não foram conferidos/);
+    await expect(despachar(b, { ...pedido, conferencias: lidos('0012351') })).rejects.toThrow(/0013007 ainda não foi conferido/);
+    await expect(
+      despachar(b, { ...pedido, conferencias: { ...lidos('0012351'), '0013007': { quando: 1, via: 'leitura', lido: '0012345' } } }),
+    ).rejects.toThrow(/0013007/);
+    expect((await b.materiais.get('MAT-0001'))!.saldo).toBe(saldo);
+    expect((await b.bens.get('0012351'))!.sala).toBe('Almoxarifado');
+    expect(await b.despachos.count()).toBe(3);
+  });
+  it('aceita número digitado (etiqueta ilegível) e registra a via', async () => {
+    const b = novoBanco();
+    const d = await despachar(b, { servidor: ANA, consumo: [], bens: ['0013007'], conferencias: { '0013007': { quando: 5, via: 'digitado', lido: '13007' } } });
+    expect(d.itens[0]).toMatchObject({ conferido: { via: 'digitado', lido: '13007', quando: 5 } });
+  });
+  it('material de consumo não precisa de conferência', async () => {
+    const b = novoBanco();
+    await expect(despachar(b, { servidor: ANA, consumo: [{ codigo: 'MAT-0001', quantidade: 1 }], bens: [] })).resolves.toBeDefined();
   });
 });
 

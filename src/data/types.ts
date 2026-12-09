@@ -120,7 +120,14 @@ export interface Entrada {
 
 export type ItemDespacho =
   | { kind: 'consumo'; codigo: string; nome: string; unidade: string; quantidade: number; custoMedio: number }
-  | { kind: 'permanente'; numero: string; descricao: string; tipo: Tipo };
+  | {
+      kind: 'permanente';
+      numero: string;
+      descricao: string;
+      tipo: Tipo;
+      /** Como a etiqueta foi conferida antes do despacho. */
+      conferido?: { quando: number; via: 'leitura' | 'foto' | 'digitado'; lido: string };
+    };
 
 export type StatusDespacho = 'transito' | 'recebido' | 'cancelado';
 

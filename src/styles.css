@@ -2774,3 +2774,195 @@ input[aria-invalid='true'] {
     transition: none !important;
   }
 }
+
+/* ---------- conferência dos bens no despacho ---------- */
+.passo-nota {
+  margin: 0 0 12px;
+}
+.conferencia {
+  display: grid;
+  gap: 12px;
+}
+.conf-progresso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 14.5px;
+}
+.conf-progresso .selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.conf-barra {
+  flex: 1 0 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+.conf-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--vinho-claro), var(--confirma));
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.conf-lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.conf-lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--linha);
+  transition: border-color 0.25s, background 0.25s;
+}
+.conf-lista li .conf-status {
+  flex: none;
+  color: var(--tinta-2);
+}
+.conf-lista li.conf-ok {
+  border-style: solid;
+  border-color: color-mix(in oklch, var(--confirma) 45%, var(--linha));
+  background: var(--ok-suave);
+}
+.conf-lista li.conf-ok .conf-status {
+  color: var(--confirma);
+}
+@media (prefers-color-scheme: dark) {
+  .conf-lista li.conf-ok .conf-status {
+    color: oklch(0.82 0.09 185);
+  }
+}
+.leitor-conf {
+  aspect-ratio: 16 / 9;
+  max-height: 300px;
+  border-radius: 18px;
+}
+.leitor-conf .leitor-vazio {
+  gap: 10px;
+  padding: 16px;
+  font-size: 14px;
+}
+.leitor-conf .leitor-vazio-icone {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+}
+.conferencia .controles {
+  margin: 0;
+}
+.conf-resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+.conf-resultado > svg {
+  flex: none;
+}
+.conf-resultado > span {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.conf-resultado > span > span {
+  font-size: 13.5px;
+  opacity: 0.9;
+}
+.conf-resultado .btn {
+  margin-top: 6px;
+}
+.conf-confere {
+  background: var(--ok-suave);
+  color: var(--confirma);
+  border-color: color-mix(in oklch, var(--confirma) 35%, transparent);
+}
+.conf-repetido {
+  background: var(--regular-suave);
+  color: var(--regular);
+}
+.conf-fora,
+.conf-desconhecido {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  border-color: color-mix(in oklch, var(--alerta) 35%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .conf-confere {
+    color: oklch(0.85 0.09 185);
+  }
+}
+.conf-digitar {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--linha);
+}
+.conf-digitar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.conf-digitar .linha {
+  flex-wrap: nowrap;
+}
+.conf-digitar input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.06em;
+}
+.conf-digitar .nota {
+  margin: 0;
+  font-size: 12.5px;
+}
+.resumo-itens li.resumo-conferido svg {
+  color: var(--confirma);
+  vertical-align: -2px;
+}
+.resumo-itens li.resumo-pendente svg {
+  color: var(--tinta-2);
+  vertical-align: -2px;
+}
+.aviso-conf {
+  background: var(--vinho-suave);
+  color: var(--vinho-texto);
+  font-size: 14px;
+}
+.conferido-guia {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--confirma);
+}
+.conferido-guia.digitado {
+  color: var(--regular);
+}
+.conferido-guia.sem {
+  color: var(--tinta-2);
+}
+@media (prefers-color-scheme: dark) {
+  .conferido-guia {
+    color: oklch(0.82 0.09 185);
+  }
+}
+@media print {
+  .conferido-guia {
+    color: #333 !important;
+  }
+}

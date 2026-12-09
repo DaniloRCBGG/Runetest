@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, CircleCheck, Printer, Send, Undo2 } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Printer, ScanBarcode, Send, Undo2 } from 'lucide-react';
 import { db } from '../../data/db';
 import { ORGAO } from '../../data/seed';
 import { cancelarDespacho, confirmarRecebimento, valorDespacho, valorItemDespacho } from '../../almox/servico';
 import { reais } from '../../almox/dinheiro';
+import { NOME_VIA } from '../../almox/conferencia';
 import { linkAlmox, linkBem, linkDespachar, linkMaterial } from '../../router';
 import { SeloDespacho, fmtDataHora, fmtQtd, unidadeDe } from './comum';
+
+const fmtHora = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 export function TelaGuia({ id }: { id: string }) {
   const d = useLiveQuery(async () => (await db.despachos.get(id)) ?? null, [id]);
@@ -113,6 +116,13 @@ export function TelaGuia({ id }: { id: string }) {
                     </td>
                     <td>
                       {it.descricao} <span className="selo selo-neutro">permanente</span>
+                      {it.conferido ? (
+                        <span className={`conferido-guia${it.conferido.via === 'digitado' ? ' digitado' : ''}`}>
+                          <ScanBarcode size={13} aria-hidden="true" /> Conferido por {NOME_VIA[it.conferido.via]} às {fmtHora(it.conferido.quando)}
+                        </span>
+                      ) : (
+                        <span className="conferido-guia sem">Sem conferência registrada</span>
+                      )}
                     </td>
                     <td className="num">1 unidade</td>
                     <td className="num">—</td>

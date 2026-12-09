@@ -35,7 +35,11 @@ function carregarImagem(arquivo: File): Promise<HTMLImageElement> {
   });
 }
 
-export function useScanner() {
+/**
+ * @param lembrar guarda a última leitura para quem volta à tela do leitor;
+ *   telas que só usam a leitura na hora (conferência) passam false.
+ */
+export function useScanner({ lembrar = true }: { lembrar?: boolean } = {}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const clienteRef = useRef<ClienteDecodificador | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -46,7 +50,7 @@ export function useScanner() {
   const [estado, setEstado] = useState<EstadoLeitor>('parado');
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
-  const [candidatos, setCandidatos] = useState<Candidato[]>(ultimosCandidatos);
+  const [candidatos, setCandidatos] = useState<Candidato[]>(lembrar ? ultimosCandidatos : []);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
   const [lanterna, setLanterna] = useState<{ disponivel: boolean; ligada: boolean }>({ disponivel: false, ligada: false });
   const [leiturasNaJanela, setLeiturasNaJanela] = useState(0);
@@ -62,10 +66,13 @@ export function useScanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const publicar = useCallback((c: Candidato[]) => {
-    ultimosCandidatos = c;
-    setCandidatos(c);
-  }, []);
+  const publicar = useCallback(
+    (c: Candidato[]) => {
+      if (lembrar) ultimosCandidatos = c;
+      setCandidatos(c);
+    },
+    [lembrar],
+  );
 
   function pararCamera() {
     window.clearTimeout(timerRef.current);

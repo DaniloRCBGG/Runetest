@@ -91,8 +91,10 @@ vez aparece a pergunta do firewall — permita em “redes privadas”.
    *Mesas*, toque na mesa em L e na circular para trocar o holograma (dá para
    girar arrastando) e abra a ficha de um bem.
 0. **Almoxarifado**: *Despachar para servidor* → escolha a Ana Ribeiro, 12
-   resmas de papel A4 e a cadeira guardada → *Despachar e dar baixa*. Mostre a
-   guia, *Confirmar recebimento* e a ficha de estoque do papel com a saída.
+   resmas de papel A4 e a cadeira guardada. Em *Conferência dos bens*, leia a
+   etiqueta da cadeira (gere-a na aba Etiquetas) — ler outra etiqueta mostra
+   que ela não faz parte do despacho. Com tudo conferido, *Despachar e dar
+   baixa*. Mostre a guia (com a conferência registrada), *Confirmar recebimento* e a ficha de estoque do papel com a saída.
    Depois *Recebimentos* → leva da Móveis Exemplo → *Atestar recebimento
    definitivo* e veja os tombamentos 0015001… criados.
 1. No **PC**, abra o app → aba **Etiquetas** → escolha um bem e o formato
@@ -159,6 +161,7 @@ src/
     filtro.ts, csv.ts filtro do histórico e exportação
   almox/
     estoque.ts        custo médio, entrada, saída, situação, numeração
+    conferencia.ts    confere o tombamento lido contra os bens do despacho
     cnpj.ts, dinheiro.ts
     servico.ts        despachar, confirmar, cancelar, registrar entrada,
                       atestar, recusar (transações do IndexedDB)
@@ -214,5 +217,6 @@ cada formato, foto girada e condições de câmera; etiquetas geradas (toda
 etiqueta de teste é lida e leva ao bem certo); banco local (ações e
 redefinição e migração do banco); CSV; filtro do histórico e do inventário;
 modelos 3D; rotas; recorte da mira; almoxarifado (custo médio, CNPJ,
-despacho atômico sem efeito parcial, estorno, recebimento provisório e
+despacho atômico sem efeito parcial, conferência obrigatória dos bens por
+leitura da etiqueta, estorno, recebimento provisório e
 definitivo, tombamentos, migração do banco v2 → v3).
