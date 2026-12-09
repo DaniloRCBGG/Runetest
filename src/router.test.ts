@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lerRota, linkBem, linkConsulta, linkHistorico } from './router';
+import { lerRota, linkAlmox, linkBem, linkConsulta, linkDespachar, linkEntrada, linkEtiquetas, linkGuia, linkHistorico, linkMaterial, linkReceber } from './router';
 
 describe('lerRota', () => {
   it('tela inicial é a de boas-vindas', () => {
@@ -20,5 +20,23 @@ describe('lerRota', () => {
     expect(lerRota(linkHistorico())).toEqual({ tela: 'historico', filtro: '' });
     expect(lerRota(linkHistorico('0012345'))).toEqual({ tela: 'historico', filtro: '0012345' });
   });
-  it('etiquetas', () => expect(lerRota('#/etiquetas')).toEqual({ tela: 'etiquetas' }));
+  it('etiquetas, com bem pré-selecionado', () => {
+    expect(lerRota('#/etiquetas')).toEqual({ tela: 'etiquetas', numero: '' });
+    expect(lerRota(linkEtiquetas('0015001'))).toEqual({ tela: 'etiquetas', numero: '0015001' });
+  });
+  it('almoxarifado e abas internas', () => {
+    expect(lerRota(linkAlmox())).toEqual({ tela: 'almox', aba: 'estoque' });
+    expect(lerRota(linkAlmox('despachos'))).toEqual({ tela: 'almox', aba: 'despachos' });
+    expect(lerRota('#/almox/xyz')).toEqual({ tela: 'almox', aba: 'estoque' });
+  });
+  it('documentos e material', () => {
+    expect(lerRota(linkMaterial('MAT-0001'))).toEqual({ tela: 'material', codigo: 'MAT-0001' });
+    expect(lerRota(linkGuia('GR-2026-0001'))).toEqual({ tela: 'guia', id: 'GR-2026-0001' });
+    expect(lerRota(linkEntrada('ENT-2026-0002'))).toEqual({ tela: 'entrada', id: 'ENT-2026-0002' });
+    expect(lerRota('#/guia/')).toEqual({ tela: 'almox', aba: 'despachos' });
+    expect(lerRota(linkReceber())).toEqual({ tela: 'receber', cnpj: '' });
+    expect(lerRota(linkReceber('11222333000181'))).toEqual({ tela: 'receber', cnpj: '11222333000181' });
+    expect(lerRota(linkDespachar())).toEqual({ tela: 'despachar', item: '' });
+    expect(lerRota(linkDespachar('MAT-0003'))).toEqual({ tela: 'despachar', item: 'MAT-0003' });
+  });
 });

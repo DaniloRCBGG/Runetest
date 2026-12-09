@@ -12,7 +12,7 @@ export interface Arrasto {
   velocidade: number;
 }
 
-const COR_HOLO = new THREE.Color('#86e3ff');
+const COR_HOLO = new THREE.Color('#e9a49c');
 const ALTURA_ALVO = 1.55;
 
 /* ---------- shaders ---------- */

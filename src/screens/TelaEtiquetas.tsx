@@ -5,10 +5,10 @@ import { db } from '../data/db';
 import { Etiqueta } from '../components/Etiqueta';
 import { FORMATOS, type FormatoEtiqueta } from '../components/etiqueta';
 
-export function TelaEtiquetas() {
+export function TelaEtiquetas({ inicial = '' }: { inicial?: string }) {
   const bens = useLiveQuery(() => db.bens.orderBy('numero').filter((b) => !b.semCadastro).toArray(), []);
   const [formato, setFormato] = useState<FormatoEtiqueta>('CODE39');
-  const [escolhido, setEscolhido] = useState('');
+  const [escolhido, setEscolhido] = useState(inicial);
   const um = bens?.find((b) => b.numero === escolhido);
 
   return (

@@ -10,10 +10,27 @@ dados fictícios do “Órgão Exemplo” — tudo fica salvo só no aparelho
 - **Tela de entrada**: “Bem-vindo ao Consultor de Patrimônios — deseja ler uma
   etiqueta ou fazer uma consulta?”, com os dois botões levando às abas certas
   e um resumo do inventário.
-- **Consulta / inventário de teste**: 16 bens (6 cadeiras, 6 mesas — reta, em
+- **Consulta / inventário de teste**: 18 bens (7 cadeiras, 7 mesas — reta, em
   L e circular — e 4 caixas de resmas de papel), em cartões no mesmo estilo da
   aba Etiquetas, com busca (número, descrição, tipo ou sala) e filtro por
   grupo.
+- **Almoxarifado** (aba nova; o passo a passo e as normas de referência estão
+  em [`docs/PLANO-ALMOXARIFADO.md`](docs/PLANO-ALMOXARIFADO.md)):
+  - **Estoque** de material de consumo com saldo, estoque mínimo, custo médio
+    ponderado e **ficha de estoque** (cada entrada e saída com o saldo depois);
+    bens permanentes guardados no almoxarifado.
+  - **Despacho para servidor** de outro setor: escolhe o servidor, os
+    materiais e/ou bens, e o app faz a **baixa automática** no estoque, passa
+    os bens para a sala e a responsabilidade do servidor e gera a **guia de
+    remessa** (com termo de responsabilidade) para imprimir. O servidor
+    confirma o recebimento; uma guia em trânsito pode ser cancelada com
+    estorno.
+  - **Recebimento de novas levas**: fornecedor conhecido ou novo (CNPJ com
+    validação dos dígitos), nota fiscal, empenho e itens (do catálogo, material
+    novo ou bem permanente). Fica como **recebimento provisório** até alguém
+    **atestar o recebimento definitivo** — só então entra no estoque e os bens
+    ganham número de tombamento (com etiqueta pronta para imprimir). A entrega
+    também pode ser recusada.
 - **Hologramas 3D** de cada tipo de bem (Three.js + React Three Fiber, shaders
   próprios): ficam **acima** do conteúdo no celular e **ao lado** no desktop.
   Arraste para girar. Só são carregados quando aparecem, param de animar fora
@@ -73,6 +90,11 @@ vez aparece a pergunta do firewall — permita em “redes privadas”.
 0. Mostre a **tela de entrada** e toque em **Fazer uma consulta**: filtre por
    *Mesas*, toque na mesa em L e na circular para trocar o holograma (dá para
    girar arrastando) e abra a ficha de um bem.
+0. **Almoxarifado**: *Despachar para servidor* → escolha a Ana Ribeiro, 12
+   resmas de papel A4 e a cadeira guardada → *Despachar e dar baixa*. Mostre a
+   guia, *Confirmar recebimento* e a ficha de estoque do papel com a saída.
+   Depois *Recebimentos* → leva da Móveis Exemplo → *Atestar recebimento
+   definitivo* e veja os tombamentos 0015001… criados.
 1. No **PC**, abra o app → aba **Etiquetas** → escolha um bem e o formato
    **Code 39 + dígito verificador** (a etiqueta aparece grande).
 2. No **celular**, aba **Ler** → **Ler com a câmera** → aponte para a tela do PC.
@@ -130,18 +152,25 @@ src/
     feedback.ts       bip e vibração
   data/
     db.ts             IndexedDB (Dexie): bens e movimentações, ações
-    seed.ts           16 bens fictícios (cadeiras, mesas, resmas) e salas
+    seed.ts           18 bens fictícios (cadeiras, mesas, resmas) e salas
     tipos.ts          tipos de bem e grupos
     inventario.ts     busca e filtro da Consulta
     lookup.ts         normalização do número (zeros à esquerda) e busca
     filtro.ts, csv.ts filtro do histórico e exportação
+  almox/
+    estoque.ts        custo médio, entrada, saída, situação, numeração
+    cnpj.ts, dinheiro.ts
+    servico.ts        despachar, confirmar, cancelar, registrar entrada,
+                      atestar, recusar (transações do IndexedDB)
+    seedAlmox.ts      catálogo, fornecedores, servidores e documentos de exemplo
   holograma/
     modelos.ts        cada tipo de bem montado com caixas e cilindros
     Holograma3D.tsx   cena 3D (shaders de holograma, projetor, partículas)
     Holograma.tsx     palco com HUD, carregamento sob demanda e fallback
   screens/            Início, Ler, Consulta, Bem, Histórico, Etiquetas
+  screens/almox/      Almoxarifado, Material, Despachar, Guia, Receber, Entrada
   components/         plaqueta do candidato, etiqueta, cartão, ícones…
-  router.ts           rotas por hash (#/ler, #/consulta, #/bem/0012345…)
+  router.ts           rotas por hash (#/ler, #/consulta, #/almox, #/guia/GR-…)
                       com View Transitions
 ```
 
@@ -184,4 +213,6 @@ normalização (zeros à esquerda, zero extra do ITF, letras); decodificação d
 cada formato, foto girada e condições de câmera; etiquetas geradas (toda
 etiqueta de teste é lida e leva ao bem certo); banco local (ações e
 redefinição e migração do banco); CSV; filtro do histórico e do inventário;
-modelos 3D; rotas; recorte da mira.
+modelos 3D; rotas; recorte da mira; almoxarifado (custo médio, CNPJ,
+despacho atômico sem efeito parcial, estorno, recebimento provisório e
+definitivo, tombamentos, migração do banco v2 → v3).

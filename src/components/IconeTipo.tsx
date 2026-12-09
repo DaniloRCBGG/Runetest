@@ -37,6 +37,18 @@ const DESENHOS: Record<Tipo, React.ReactNode> = {
       <path d="M4 8.5 12 12l8-3.5L12 5z" />
     </>
   ),
+  toner: (
+    <>
+      <rect x="2.5" y="8" width="19" height="8" rx="2" />
+      <path d="M6 8V6h12v2M6 16v2h4M15 12h3" />
+    </>
+  ),
+  caixa: (
+    <>
+      <path d="M3 8h18v12H3z" />
+      <path d="m3 8 2-4h14l2 4M9.5 12h5" />
+    </>
+  ),
   outro: (
     <>
       <path d="M21 8 12 3 3 8v8l9 5 9-5z" />

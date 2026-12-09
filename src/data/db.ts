@@ -1,11 +1,18 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table, type Transaction } from 'dexie';
 import { BENS_INICIAIS } from './seed';
 import { chaveTombamento } from './lookup';
-import type { Acao, Bem, Movimentacao, Tipo } from './types';
+import { montarAlmoxInicial } from '../almox/seedAlmox';
+import type { Acao, Bem, Despacho, Entrada, Fornecedor, Material, Movimentacao, MovEstoque, Servidor, Tipo } from './types';
 
 export class BancoPatrimonio extends Dexie {
   bens!: Table<Bem, string>;
   movimentacoes!: Table<Movimentacao, number>;
+  materiais!: Table<Material, string>;
+  fornecedores!: Table<Fornecedor, string>;
+  servidores!: Table<Servidor, string>;
+  entradas!: Table<Entrada, string>;
+  despachos!: Table<Despacho, string>;
+  movEstoque!: Table<MovEstoque, number>;
 
   constructor(nome = 'leitor-patrimonio') {
     super(nome);
@@ -21,8 +28,36 @@ export class BancoPatrimonio extends Dexie {
         await tx.table('bens').clear();
         await tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));
       });
-    this.on('populate', (tx) => tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b }))));
+    // v3: almoxarifado (catálogo, fornecedores, servidores, entradas,
+    // despachos e ficha de estoque). Bens e histórico são mantidos; entram só
+    // os bens novos do inventário de teste (guardados no almoxarifado).
+    this.version(3)
+      .stores({
+        materiais: 'codigo, tipo',
+        fornecedores: 'cnpj',
+        servidores: 'matricula, setor',
+        entradas: 'id, criadaEm, status',
+        despachos: 'id, quando, status',
+        movEstoque: '++id, quando, codigo, documento',
+      })
+      .upgrade(async (tx) => {
+        const bens = tx.table<Bem, string>('bens');
+        const existentes = new Set(await bens.toCollection().primaryKeys());
+        await bens.bulkAdd(BENS_INICIAIS.filter((b) => !existentes.has(b.numero)).map((b) => ({ ...b })));
+        await semearAlmox(tx);
+      });
+    this.on('populate', async (tx) => {
+      await tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));
+      await semearAlmox(tx);
+    });
   }
+}
+
+const TABELAS_ALMOX = ['materiais', 'fornecedores', 'servidores', 'entradas', 'despachos', 'movEstoque'] as const;
+
+async function semearAlmox(tx: Pick<Transaction, 'table'>) {
+  const dados = montarAlmoxInicial();
+  for (const t of TABELAS_ALMOX) await tx.table(t).bulkAdd(dados[t]);
 }
 
 export const db = new BancoPatrimonio();
@@ -38,7 +73,7 @@ export async function buscarBem(banco: BancoPatrimonio, texto: string): Promise<
   return banco.bens.where('chave').equals(chave).first();
 }
 
-function mov(bem: Bem, acao: Acao, destino: string, observacao?: string): Movimentacao {
+export function mov(bem: Bem, acao: Acao, destino: string, observacao?: string): Movimentacao {
   return {
     quando: Date.now(),
     numero: bem.numero,
@@ -109,9 +144,10 @@ export async function registrarSemCadastro(
 
 /** Volta o cadastro ao estado inicial e apaga o histórico (para gravar outra demonstração). */
 export async function redefinirDemonstracao(banco: BancoPatrimonio): Promise<void> {
-  await banco.transaction('rw', banco.bens, banco.movimentacoes, async () => {
-    await banco.movimentacoes.clear();
-    await banco.bens.clear();
+  const tabelas = [banco.bens, banco.movimentacoes, ...TABELAS_ALMOX.map((t) => banco.table(t))];
+  await banco.transaction('rw', tabelas, async () => {
+    for (const t of tabelas) await t.clear();
     await banco.bens.bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));
+    await semearAlmox({ table: (t: string) => banco.table(t) });
   });
 }

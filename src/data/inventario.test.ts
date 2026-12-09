@@ -21,17 +21,17 @@ describe('inventário de teste', () => {
 describe('filtrarInventario', () => {
   it('sem busca nem grupo devolve tudo', () => expect(nums('')).toHaveLength(BENS_INICIAIS.length));
   it('por grupo', () => {
-    expect(nums('', 'mesas')).toEqual(['0013001', '0013002', '0013003', '0013004', '0013005', '0013006']);
+    expect(nums('', 'mesas')).toEqual(['0013001', '0013002', '0013003', '0013004', '0013005', '0013006', '0013007']);
     expect(nums('', 'resmas')).toHaveLength(4);
   });
   it('por número, com ou sem zeros à esquerda', () => {
     expect(nums('0012345')).toEqual(['0012345']);
     expect(nums('12345')).toEqual(['0012345']);
-    expect(nums('1300')).toHaveLength(6);
+    expect(nums('1300')).toHaveLength(7);
   });
   it('por descrição ignorando acentos e maiúsculas', () => {
     expect(nums('GIRATORIA')).toEqual(nums('giratória'));
-    expect(nums('giratória')).toHaveLength(4);
+    expect(nums('giratória')).toHaveLength(5);
   });
   it('várias palavras precisam aparecer (descrição + sala)', () => {
     expect(nums('circular diretoria')).toEqual(['0013005']);
@@ -43,7 +43,7 @@ describe('filtrarInventario', () => {
 
 describe('contarPorGrupo', () => {
   it('conta cada grupo', () => {
-    expect(contarPorGrupo(BENS_INICIAIS)).toEqual({ cadeiras: 6, mesas: 6, resmas: 4, outros: 0 });
+    expect(contarPorGrupo(BENS_INICIAIS)).toEqual({ cadeiras: 7, mesas: 7, resmas: 4, outros: 0 });
   });
 });
 

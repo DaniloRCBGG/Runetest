@@ -14,6 +14,8 @@ export const TIPOS: Record<Tipo, InfoTipo> = {
   'mesa-l': { nome: 'Mesa em L', grupo: 'mesas' },
   'mesa-circular': { nome: 'Mesa circular', grupo: 'mesas' },
   resma: { nome: 'Resma de papel', grupo: 'resmas' },
+  toner: { nome: 'Cartucho de toner', grupo: 'outros' },
+  caixa: { nome: 'Caixa / pacote', grupo: 'outros' },
   outro: { nome: 'Outro bem', grupo: 'outros' },
 };
 

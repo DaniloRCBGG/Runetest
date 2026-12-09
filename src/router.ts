@@ -11,7 +11,16 @@ export type Rota =
   | { tela: 'consulta'; numero: string }
   | { tela: 'bem'; numero: string }
   | { tela: 'historico'; filtro: string }
-  | { tela: 'etiquetas' };
+  | { tela: 'etiquetas'; numero: string }
+  | { tela: 'almox'; aba: AbaAlmox }
+  | { tela: 'material'; codigo: string }
+  | { tela: 'despachar'; item: string }
+  | { tela: 'guia'; id: string }
+  | { tela: 'receber'; cnpj: string }
+  | { tela: 'entrada'; id: string };
+
+export type AbaAlmox = 'estoque' | 'despachos' | 'recebimentos' | 'fornecedores';
+const ABAS_ALMOX: readonly AbaAlmox[] = ['estoque', 'despachos', 'recebimentos', 'fornecedores'];
 
 export function lerRota(hash: string): Rota {
   const [caminho, ...resto] = hash.replace(/^#\/?/, '').split('/');
@@ -26,7 +35,19 @@ export function lerRota(hash: string): Rota {
     case 'historico':
       return { tela: 'historico', filtro: arg };
     case 'etiquetas':
-      return { tela: 'etiquetas' };
+      return { tela: 'etiquetas', numero: arg };
+    case 'almox':
+      return { tela: 'almox', aba: (ABAS_ALMOX as readonly string[]).includes(arg) ? (arg as AbaAlmox) : 'estoque' };
+    case 'material':
+      return arg ? { tela: 'material', codigo: arg } : { tela: 'almox', aba: 'estoque' };
+    case 'despachar':
+      return { tela: 'despachar', item: arg };
+    case 'guia':
+      return arg ? { tela: 'guia', id: arg } : { tela: 'almox', aba: 'despachos' };
+    case 'receber':
+      return { tela: 'receber', cnpj: arg };
+    case 'entrada':
+      return arg ? { tela: 'entrada', id: arg } : { tela: 'almox', aba: 'recebimentos' };
     default:
       return { tela: 'inicio' };
   }
@@ -36,13 +57,20 @@ const comArg = (base: string, arg: string) => `${base}${arg ? '/' + encodeURICom
 export const linkBem = (numero: string) => `#/bem/${encodeURIComponent(numero)}`;
 export const linkConsulta = (numero = '') => comArg('#/consulta', numero);
 export const linkHistorico = (filtro = '') => comArg('#/historico', filtro);
+export const linkEtiquetas = (numero = '') => comArg('#/etiquetas', numero);
+export const linkAlmox = (aba: AbaAlmox = 'estoque') => (aba === 'estoque' ? '#/almox' : `#/almox/${aba}`);
+export const linkMaterial = (codigo: string) => `#/material/${encodeURIComponent(codigo)}`;
+export const linkDespachar = (item = '') => comArg('#/despachar', item);
+export const linkGuia = (id: string) => `#/guia/${encodeURIComponent(id)}`;
+export const linkReceber = (cnpj = '') => comArg('#/receber', cnpj);
+export const linkEntrada = (id: string) => `#/entrada/${encodeURIComponent(id)}`;
 
 export function irPara(link: string) {
   window.location.hash = link;
 }
 
-/** Só a seleção do inventário mudou: sem animação de página nem rolar para o topo. */
-const mesmaTela = (a: Rota, b: Rota) => a.tela === b.tela && a.tela === 'consulta';
+/** Só a seleção do inventário ou a aba interna mudou: sem animação de página nem rolar para o topo. */
+const mesmaTela = (a: Rota, b: Rota) => a.tela === b.tela && (a.tela === 'consulta' || a.tela === 'almox');
 
 export function useRota(): Rota {
   const [rota, setRota] = useState(() => lerRota(window.location.hash));

@@ -110,6 +110,31 @@ function resma(): Peca[] {
   return p;
 }
 
+function toner(): Peca[] {
+  // Cartucho de toner: corpo alongado, alça e tampa da saída do pó.
+  return [
+    caixa([0.62, 0.16, 0.18], [0, 0.1, 0]),
+    caixa([0.6, 0.1, 0.12], [0, 0.22, -0.02]), // reservatório do pó
+    caixa([0.2, 0.05, 0.03], [0.12, 0.2, 0.08]),
+    caixa([0.03, 0.05, 0.03], [0.03, 0.17, 0.08]),
+    caixa([0.03, 0.05, 0.03], [0.21, 0.17, 0.08]),
+    caixa([0.66, 0.03, 0.05], [0, 0.03, 0.08]),
+    caixa([0.04, 0.12, 0.14], [-0.33, 0.12, 0]),
+    caixa([0.04, 0.12, 0.14], [0.33, 0.12, 0]),
+  ];
+}
+
+function caixaPapelao(): Peca[] {
+  // Duas caixas empilhadas com abas e fita.
+  return [
+    caixa([0.5, 0.32, 0.36], [0, 0.16, 0]),
+    caixa([0.505, 0.012, 0.06], [0, 0.32, 0]),
+    caixa([0.5, 0.01, 0.17], [0, 0.33, 0.1], [0.12, 0, 0]),
+    caixa([0.36, 0.24, 0.3], [0.04, 0.45, -0.02], [0, 0.25, 0]),
+    caixa([0.365, 0.01, 0.05], [0.04, 0.57, -0.02], [0, 0.25, 0]),
+  ];
+}
+
 function outro(): Peca[] {
   return [caixa([0.5, 0.5, 0.5], [0, 0.25, 0]), caixa([0.3, 0.3, 0.3], [0, 0.25, 0], [0.6, 0.6, 0])];
 }
@@ -121,6 +146,8 @@ const MODELOS: Record<Tipo, () => Peca[]> = {
   'mesa-l': mesaL,
   'mesa-circular': mesaCircular,
   resma,
+  toner,
+  caixa: caixaPapelao,
   outro,
 };
 

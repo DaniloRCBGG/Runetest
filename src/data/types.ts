@@ -8,6 +8,8 @@ export type Tipo =
   | 'mesa-l'
   | 'mesa-circular'
   | 'resma'
+  | 'toner'
+  | 'caixa'
   | 'outro';
 
 export interface Bem {
@@ -24,7 +26,14 @@ export interface Bem {
   semCadastro?: boolean;
 }
 
-export type Acao = 'Conferência' | 'Transferência' | 'Avaria' | 'Sem cadastro';
+export type Acao =
+  | 'Conferência'
+  | 'Transferência'
+  | 'Avaria'
+  | 'Sem cadastro'
+  | 'Incorporação'
+  | 'Despacho'
+  | 'Devolução';
 
 export interface Movimentacao {
   id?: number;
@@ -40,4 +49,112 @@ export interface Movimentacao {
   /** Descrição do bem no momento da ação. */
   descricao: string;
   observacao?: string;
+}
+
+/* ---------- Almoxarifado ---------- */
+
+/** Material de consumo do catálogo do almoxarifado (controlado por quantidade). */
+export interface Material {
+  codigo: string;
+  nome: string;
+  /** Unidade de fornecimento: resma, caixa, cartucho… */
+  unidade: string;
+  /** Define o ícone e o holograma. */
+  tipo: Tipo;
+  estoqueMinimo: number;
+  saldo: number;
+  /** Custo médio ponderado, em centavos. */
+  custoMedio: number;
+  localizacao: string;
+}
+
+export interface Fornecedor {
+  /** Só dígitos. */
+  cnpj: string;
+  razaoSocial: string;
+  contato?: string;
+  telefone?: string;
+  email?: string;
+  /** Quando foi cadastrado. */
+  desde: number;
+}
+
+export interface Servidor {
+  matricula: string;
+  nome: string;
+  setor: string;
+  sala: string;
+}
+
+export type ItemEntrada =
+  | { kind: 'consumo'; codigo: string; nome: string; unidade: string; quantidade: number; valorUnitario: number }
+  | {
+      kind: 'permanente';
+      descricao: string;
+      tipo: Tipo;
+      quantidade: number;
+      valorUnitario: number;
+      /** Gerados no recebimento definitivo. */
+      tombamentos?: string[];
+    };
+
+export type StatusEntrada = 'aguardando' | 'definitivo' | 'recusado';
+
+/** Nota de recebimento: uma leva de produtos de um fornecedor. */
+export interface Entrada {
+  id: string;
+  criadaEm: number;
+  fornecedorCnpj: string;
+  fornecedorNome: string;
+  notaFiscal: string;
+  empenho: string;
+  itens: ItemEntrada[];
+  status: StatusEntrada;
+  recebidoPor: string;
+  atestadoEm?: number;
+  atestadoPor?: string;
+  recusadoEm?: number;
+  motivoRecusa?: string;
+  observacao?: string;
+}
+
+export type ItemDespacho =
+  | { kind: 'consumo'; codigo: string; nome: string; unidade: string; quantidade: number; custoMedio: number }
+  | { kind: 'permanente'; numero: string; descricao: string; tipo: Tipo };
+
+export type StatusDespacho = 'transito' | 'recebido' | 'cancelado';
+
+/** Guia de remessa: saída do almoxarifado para um servidor. */
+export interface Despacho {
+  id: string;
+  quando: number;
+  /** Cópia dos dados do servidor no momento do despacho. */
+  servidor: Servidor;
+  itens: ItemDespacho[];
+  status: StatusDespacho;
+  despachadoPor: string;
+  observacao?: string;
+  recebidoEm?: number;
+  canceladoEm?: number;
+  motivoCancelamento?: string;
+}
+
+export type TipoMovEstoque = 'Implantação' | 'Entrada' | 'Saída' | 'Estorno';
+
+/** Linha da ficha de estoque (kardex) de um material. */
+export interface MovEstoque {
+  id?: number;
+  quando: number;
+  codigo: string;
+  nome: string;
+  tipo: TipoMovEstoque;
+  quantidade: number;
+  /** Centavos. */
+  valorUnitario: number;
+  saldoApos: number;
+  custoMedioApos: number;
+  /** GR-…, ENT-… ou "Implantação". */
+  documento: string;
+  /** Fornecedor ou servidor/setor. */
+  contraparte: string;
 }

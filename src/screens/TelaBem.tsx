@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { toast } from 'sonner';
-import { ArrowLeft, ArrowRightLeft, CircleCheck, History, PackagePlus, ScanBarcode, Search, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, CircleCheck, History, PackagePlus, ScanBarcode, Search, Send, TriangleAlert } from 'lucide-react';
 import {
   buscarBem,
   confirmarNoLocal,
@@ -11,10 +11,10 @@ import {
   registrarSemCadastro,
   transferir,
 } from '../data/db';
-import { SALAS } from '../data/seed';
+import { SALA_ALMOX, SALAS } from '../data/seed';
 import { TIPOS, TIPOS_ORDEM } from '../data/tipos';
 import type { Bem, Movimentacao, Tipo } from '../data/types';
-import { linkConsulta, linkHistorico } from '../router';
+import { linkConsulta, linkDespachar, linkHistorico } from '../router';
 import { Holograma } from '../holograma/Holograma';
 import { ListaMovimentacoes } from '../components/ListaMovimentacoes';
 import { SeloEstado } from '../components/SeloEstado';
@@ -30,6 +30,8 @@ function textoDaMov(m: Movimentacao): [string, string] {
       return ['Avaria registrada', m.observacao || m.descricao];
     case 'Sem cadastro':
       return ['Bem registrado sem cadastro', m.origem];
+    default:
+      return [m.acao, m.destino];
   }
 }
 
@@ -135,6 +137,11 @@ function FichaBem({ bem, lido }: { bem: Bem; lido: string }) {
       </dl>
 
       <div className="acoes">
+        {bem.sala === SALA_ALMOX && (
+          <a className="btn pri largo grande" href={linkDespachar(bem.numero)}>
+            <Send size={19} /> Despachar para um servidor
+          </a>
+        )}
         <button className="btn confirma largo grande" onClick={() => executar(() => confirmarNoLocal(db, bem))}>
           <CircleCheck size={20} /> Confirmar no local
         </button>

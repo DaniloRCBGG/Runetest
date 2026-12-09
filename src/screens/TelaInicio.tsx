@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, History, ScanBarcode, Search, Tags } from 'lucide-react';
+import { ArrowRight, CircleAlert, History, ScanBarcode, Search, Tags, Warehouse } from 'lucide-react';
+import { situacao } from '../almox/estoque';
 import { db } from '../data/db';
 import { contarPorGrupo } from '../data/inventario';
 import { NOME_APP, ORGAO } from '../data/seed';
@@ -9,7 +10,7 @@ import type { Tipo } from '../data/types';
 import { Holograma } from '../holograma/Holograma';
 import { IconeTipo } from '../components/IconeTipo';
 
-const VITRINE: Tipo[] = ['cadeira-giratoria', 'mesa-l', 'resma', 'mesa-circular', 'cadeira-fixa', 'mesa-reta'];
+const VITRINE: Tipo[] = ['cadeira-giratoria', 'mesa-l', 'resma', 'mesa-circular', 'toner', 'cadeira-fixa', 'mesa-reta', 'caixa'];
 
 function inicioDoDia() {
   const d = new Date();
@@ -29,7 +30,9 @@ export function TelaInicio() {
   const resumo = useLiveQuery(async () => {
     const bens = await db.bens.toArray();
     const hoje = await db.movimentacoes.where('quando').aboveOrEqual(inicioDoDia()).count();
-    return { total: bens.length, grupos: contarPorGrupo(bens), hoje };
+    const repor = (await db.materiais.toArray()).filter((m) => situacao(m.saldo, m.estoqueMinimo) !== 'ok').length;
+    const pendentes = (await db.despachos.where('status').equals('transito').count()) + (await db.entradas.where('status').equals('aguardando').count());
+    return { total: bens.length, grupos: contarPorGrupo(bens), hoje, repor, pendentes };
   }, []);
 
   const entrada = (atraso: number) =>
@@ -80,6 +83,22 @@ export function TelaInicio() {
               </span>
               <ArrowRight className="escolha-seta" size={20} />
             </motion.a>
+            <motion.a href="#/almox" className="escolha escolha-sec" whileTap={{ scale: 0.98 }} {...entrada(0.28)}>
+              <span className="escolha-icone">
+                <Warehouse size={22} />
+              </span>
+              <span className="escolha-texto">
+                <strong>Almoxarifado</strong>
+                <span>Despachar para servidores e receber novas levas</span>
+              </span>
+              {resumo?.pendentes ? (
+                <span className="escolha-badge" title="Despachos em trânsito e levas aguardando conferência">
+                  {resumo.pendentes} pendentes
+                </span>
+              ) : (
+                <ArrowRight className="escolha-seta" size={20} />
+              )}
+            </motion.a>
           </div>
         </div>
       </section>
@@ -108,6 +127,12 @@ export function TelaInicio() {
             <History size={20} /> {resumo?.hoje ?? '–'}
           </span>
           <span className="numero-rotulo">movimentações hoje</span>
+        </a>
+        <a className={`numero-card${resumo?.repor ? ' numero-alerta' : ''}`} href="#/almox">
+          <span className="numero-valor">
+            <CircleAlert size={20} /> {resumo?.repor ?? '–'}
+          </span>
+          <span className="numero-rotulo">materiais a repor</span>
         </a>
         <a className="numero-card numero-card-link" href="#/etiquetas">
           <span className="numero-valor">
