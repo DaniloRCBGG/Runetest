@@ -1,0 +1,7 @@
+# Alternativa ao GitHub Pages: no Netlify o app fica na raiz do domínio.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

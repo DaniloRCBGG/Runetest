@@ -1,0 +1,156 @@
+# Leitor de Patrimônio
+
+App web (PWA) para conferir, transferir e registrar bens patrimoniais lendo o
+código de barras da etiqueta com a câmera do celular. **Demonstração** com
+dados fictícios do “Órgão Exemplo” — tudo fica salvo só no aparelho
+(IndexedDB) e funciona sem internet depois do primeiro acesso.
+
+## O que ele faz
+
+- **Leitura com vários decodificadores ao mesmo tempo.** A cada ~150 ms o app
+  recorta a faixa da mira e roda, num Web Worker, sete decodificadores
+  isolados (Code 39, Code 39 com dígito verificador, Code 128, ITF, EAN-13,
+  Codabar e QR Code), mais o `BarcodeDetector` nativo quando o navegador tem.
+  Junta as leituras por 800 ms depois da primeira e mostra **cada número
+  lido**, com quais decodificadores o leram e se está no cadastro. O
+  funcionário toca no que confere com o número impresso — sem precisar ler de
+  novo.
+- **Fotografar etiqueta** (decodifica a foto e a foto girada 90°) e
+  **digitação manual**, sempre disponíveis.
+- **Ficha do bem**: confirmar no local, transferir de sala, registrar avaria e,
+  para número desconhecido, registrar bem sem cadastro.
+- **Histórico** com filtro por número (com ou sem zeros à esquerda) e
+  exportação CSV (abre direto no Excel; no celular, abre o compartilhamento).
+- **Etiquetas de teste** (Code 39, Code 39 + dígito verificador, Code 128,
+  ITF) para ler da tela do PC ou imprimir.
+- Bip e vibração ao ler; lanterna quando o aparelho permite.
+
+## Rodar no computador
+
+Requer Node.js 20 ou mais novo.
+
+```bash
+npm install
+npm run dev        # https://localhost:5173 (e o endereço da rede)
+npm test           # testes (Vitest)
+npm run build      # gera dist/
+npm run preview    # serve dist/ em https, como no deploy
+```
+
+## Testar no celular (mesma rede Wi-Fi)
+
+A câmera só abre em página segura (HTTPS), por isso o servidor de
+desenvolvimento já sobe com HTTPS e aceita conexões da rede.
+
+1. Rode `npm run dev`. O terminal mostra algo como
+   `Network: https://192.168.0.15:5173/`.
+2. No celular, abra **esse endereço `https://…`**.
+3. O navegador vai avisar que o certificado não é confiável (é um certificado
+   de desenvolvimento gerado na hora). Toque em **Avançado → Continuar** (Chrome)
+   ou **Mostrar detalhes → visitar este site** (Safari).
+4. Toque em **Ler com a câmera** e permita o uso da câmera.
+
+> Com o certificado de desenvolvimento o navegador não ativa o modo offline
+> (service worker). Para testar instalação e uso sem internet, use a versão
+> publicada no GitHub Pages.
+
+Se o computador tiver firewall, libere a porta 5173. No Windows, na primeira
+vez aparece a pergunta do firewall — permita em “redes privadas”.
+
+## Roteiro para a demonstração em vídeo
+
+1. No **PC**, abra o app → aba **Etiquetas** → escolha um bem e o formato
+   **Code 39 + dígito verificador** (a etiqueta aparece grande).
+2. No **celular**, aba **Ler** → **Ler com a câmera** → aponte para a tela do PC.
+3. O app mostra **dois números**: `0012345` (cadastrado) e `0012345F` (não
+   cadastrado). É o ponto principal: os decodificadores discordam e quem decide
+   é o funcionário, comparando com o número impresso. Toque em **Confere** no
+   `0012345`.
+4. Na ficha: **Transferir** para Almoxarifado, depois **Registrar avaria**.
+5. Aba **Histórico** → filtre por `12345` → **Exportar CSV**.
+6. Teste também **ITF** (o código leva um zero extra, `00012345`, e mesmo assim
+   o app acha o bem `0012345`) e **digitar** um número inexistente para
+   mostrar o “Registrar bem sem cadastro”.
+7. Para recomeçar: Histórico → **Redefinir demonstração**.
+
+Dicas: deixe o brilho da tela do PC alto, aproxime até o código ocupar a faixa
+da mira e incline um pouco o celular para evitar o reflexo da tela.
+
+## Publicar no GitHub Pages
+
+O workflow `.github/workflows/deploy.yml` roda os testes e o build em todo
+push e **publica** quando o push é no branch padrão (`main`).
+
+Uma vez só, no GitHub:
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+2. Junte o código no `main` (merge do pull request ou push direto).
+3. Acompanhe em **Actions**. Ao terminar, o endereço aparece no job “deploy”:
+   `https://<usuário>.github.io/<repositório>/`.
+
+O caminho base (`/<repositório>/`) é definido pelo workflow via `BASE_PATH`.
+O GitHub Pages já serve com HTTPS, então a câmera funciona direto no celular,
+e dá para **instalar** o app (Chrome: menu ⋮ → *Instalar app*; Safari:
+Compartilhar → *Adicionar à Tela de Início*). Depois do primeiro acesso ele
+abre e lê etiquetas sem internet.
+
+### Alternativa: Netlify
+
+O `netlify.toml` já está configurado. Em app.netlify.com: *Add new site →
+Import an existing project* → escolha o repositório → *Deploy*. Ou arraste a
+pasta `dist/` (depois de `npm run build`) em *Sites → Deploy manually*.
+
+## Estrutura
+
+```
+src/
+  scanner/
+    decoders.ts       os 7 decodificadores; decodifica um quadro (puro, testado)
+    zxingPatches.ts   correções de 2 bugs do @zxing/library (ver abaixo)
+    decode.worker.ts  Web Worker: ZXing + BarcodeDetector
+    client.ts         fala com o worker; descarta quadros enquanto ele está ocupado
+    native.ts         BarcodeDetector (no worker ou na página)
+    frame.ts          converte a mira da tela para pixels do vídeo
+    candidates.ts     agrupa leituras e controla a janela de 800 ms
+    useScanner.ts     câmera, loop, foto, lanterna
+    feedback.ts       bip e vibração
+  data/
+    db.ts             IndexedDB (Dexie): bens e movimentações, ações
+    seed.ts           10 bens fictícios e salas
+    lookup.ts         normalização do número (zeros à esquerda) e busca
+    filtro.ts, csv.ts filtro do histórico e exportação
+  screens/            Ler, Bem, Histórico, Etiquetas
+  components/         plaqueta do candidato, etiqueta, lista de movimentações
+```
+
+## Por que o `index.html` original não funcionava
+
+1. **Sem HTTPS** (aberto por `http://IP` ou `file://`): o navegador não expõe a
+   câmera nem o `BarcodeDetector` fora de contexto seguro.
+2. **Dentro de um iframe** (artefato): sem permissão de câmera, e CDN e
+   `localStorage` podem ser bloqueados.
+3. **Bibliotecas por CDN**: sem internet o leitor não carrega.
+4. **Tudo na thread principal**, imagem inteira, 7 decodificadores com
+   TRY_HARDER: o vídeo engasga e poucos quadros são lidos.
+5. **Dois bugs do `@zxing/library`** (descobertos ao testar com imagem de
+   câmera, corrigidos em `src/scanner/zxingPatches.ts`):
+   - **ITF**: a checagem da zona de silêncio usa uma largura fracionária e
+     rejeita quase toda leitura real.
+   - **Code 128**: a busca do padrão de início encolhe o vetor de contadores e
+     só acha o código se não houver nada escuro antes dele na linha (mesa,
+     borda, sombra).
+6. **Limiar único por linha**: com a etiqueta sobre fundo escuro, o ZXing
+   binariza mal as barras. O app tenta de novo com a binarização local
+   (`decoders.ts`).
+
+Os testes cobrem esses casos com imagens sintéticas de câmera (módulos de
+largura fracionária, fundo escuro, desfoque). Limite conhecido: ITF com barra
+fina de ~2 px **e** foco ruim — aproxime o celular.
+
+## Testes
+
+`npm test` roda: agrupamento de candidatos e janela de leitura; busca e
+normalização (zeros à esquerda, zero extra do ITF, letras); decodificação de
+cada formato, foto girada e condições de câmera; etiquetas geradas (toda
+etiqueta de teste é lida e leva ao bem certo); banco local (ações e
+redefinição); CSV; filtro; rotas; recorte da mira.
