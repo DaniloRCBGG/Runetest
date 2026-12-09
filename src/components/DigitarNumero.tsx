@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Keyboard, Search } from 'lucide-react';
 import { irPara, linkBem } from '../router';
 
 export function DigitarNumero() {
@@ -10,7 +11,9 @@ export function DigitarNumero() {
   };
   return (
     <form className="manual" onSubmit={enviar}>
-      <label htmlFor="iManual">Etiqueta ilegível? Digite o número:</label>
+      <label htmlFor="iManual">
+        <Keyboard size={17} /> Etiqueta ilegível? Digite o número
+      </label>
       <div className="linha">
         <input
           id="iManual"
@@ -23,7 +26,7 @@ export function DigitarNumero() {
           onChange={(e) => setValor(e.target.value)}
         />
         <button className="btn" type="submit" disabled={!valor.trim()}>
-          Buscar
+          <Search size={18} /> Buscar
         </button>
       </div>
     </form>

@@ -23,7 +23,7 @@ for (const { arquivo, tam, maskable } of alvos) {
   const svgSemCanto = maskable ? svg.replace('rx="14"', 'rx="0"') : svg;
   await page.setViewportSize({ width: tam, height: tam });
   await page.setContent(
-    `<body style="margin:0;background:${maskable ? '#0b6e69' : 'transparent'};display:grid;place-items:center;width:${tam}px;height:${tam}px">` +
+    `<body style="margin:0;background:${maskable ? '#5d2d2c' : 'transparent'};display:grid;place-items:center;width:${tam}px;height:${tam}px">` +
       `<div style="width:${interno}px;height:${interno}px">${svgSemCanto.replace('<svg ', `<svg width="${interno}" height="${interno}" `)}</div></body>`,
   );
   await page.screenshot({ path: new URL(`../public/${arquivo}`, import.meta.url).pathname, omitBackground: !maskable });

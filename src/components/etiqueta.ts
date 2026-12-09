@@ -23,7 +23,7 @@ export function opcoesEtiqueta(numero: string, formato: FormatoEtiqueta, modulo 
       width: modulo,
       height: 64 + modulo * 8,
       fontSize: 14 + modulo * 3,
-      font: 'IBM Plex Mono, monospace',
+      font: 'Geist Mono Variable, ui-monospace, monospace',
       fontOptions: '600',
       textMargin: 4,
       // Zona de silêncio de 12 módulos: o ITF exige pelo menos 10.

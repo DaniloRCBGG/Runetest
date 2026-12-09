@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   BancoPatrimonio,
@@ -63,7 +64,26 @@ describe('banco local', () => {
     const banco = novoBanco();
     await registrarSemCadastro(banco, '0099001', 'Arquivo', 'Ventilador de coluna');
     const bem = await buscarBem(banco, '99001');
-    expect(bem).toMatchObject({ numero: '0099001', sala: 'Arquivo', semCadastro: true });
+    expect(bem).toMatchObject({ numero: '0099001', sala: 'Arquivo', semCadastro: true, tipo: 'outro' });
+    await registrarSemCadastro(banco, '0099002', 'Arquivo', 'Cadeira sem etiqueta antiga', 'cadeira-fixa');
+    expect((await buscarBem(banco, '0099002'))?.tipo).toBe('cadeira-fixa');
+  });
+
+  it('migra da versão 1: inventário novo com tipos, histórico mantido', async () => {
+    const nome = `teste-migracao-${n++}`;
+    const v1 = new Dexie(nome);
+    v1.version(1).stores({ bens: 'numero, chave, sala', movimentacoes: '++id, quando, numero, chave' });
+    await v1.table('bens').add({ numero: '0099999', chave: '99999', descricao: 'Projetor antigo', sala: 'Arquivo' });
+    await v1.table('movimentacoes').add({ quando: 1, numero: '0099999', chave: '99999', acao: 'Conferência', origem: 'Arquivo', destino: 'Arquivo', descricao: 'Projetor antigo' });
+    v1.close();
+
+    const banco = new BancoPatrimonio(nome);
+    abertos.push(banco);
+    expect(await banco.bens.count()).toBe(BENS_INICIAIS.length);
+    expect(await banco.bens.get('0099999')).toBeUndefined();
+    expect((await banco.bens.get('0013003'))?.tipo).toBe('mesa-l');
+    expect(await banco.bens.where('tipo').equals('resma').count()).toBe(4);
+    expect(await banco.movimentacoes.count()).toBe(1);
   });
 
   it('redefinir volta ao cadastro inicial e limpa o histórico', async () => {

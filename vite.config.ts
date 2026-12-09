@@ -17,16 +17,16 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Leitor de Patrimônio',
-        short_name: 'Patrimônio',
-        description: 'Conferência de bens patrimoniais pela câmera do celular (demonstração).',
+        name: 'Consultor de Patrimônios',
+        short_name: 'Patrimônios',
+        description: 'Leitura de etiquetas e consulta de bens patrimoniais pelo celular (demonstração).',
         lang: 'pt-BR',
         start_url: '.',
         scope: '.',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#ffffff',
-        theme_color: '#0b6e69',
+        background_color: '#fcf8f6',
+        theme_color: '#5d2d2c',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -41,6 +41,16 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  // Lightning CSS: CSS moderno (oklch, color-mix, aninhamento) com alternativas
+  // geradas para navegadores de celular um pouco mais antigos.
+  css: {
+    transformer: 'lightningcss',
+    lightningcss: {
+      targets: { chrome: 100 << 16, safari: (15 << 16) | (4 << 8), firefox: 100 << 16, ios_saf: (15 << 16) | (4 << 8) },
+    },
+  },
+  // o pacote 3D (three.js) é grande, mas só carrega quando um holograma aparece
+  build: { cssMinify: 'lightningcss', chunkSizeWarningLimit: 1000 },
   server: { host: true },
   preview: { host: true },
   worker: { format: 'es' },

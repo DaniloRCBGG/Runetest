@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { Download, History, RotateCcw, Search, X } from 'lucide-react';
 import { db, redefinirDemonstracao } from '../data/db';
 import { movimentacoesParaCsv } from '../data/csv';
 import { filtrarPorNumero } from '../data/filtro';
@@ -15,7 +17,6 @@ export function TelaHistorico({ filtroInicial }: { filtroInicial: string }) {
   const [filtro, setFiltro] = useState(filtroInicial);
   const todas = useLiveQuery(() => db.movimentacoes.orderBy('quando').reverse().toArray(), []);
   const movs = useMemo(() => filtrarPorNumero(todas ?? [], filtro), [todas, filtro]);
-  const [aviso, setAviso] = useState('');
 
   async function exportar() {
     const arquivo = new File([movimentacoesParaCsv(movs)], nomeArquivo(), { type: 'text/csv;charset=utf-8' });
@@ -34,53 +35,66 @@ export function TelaHistorico({ filtroInicial }: { filtroInicial: string }) {
     a.download = arquivo.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success('CSV exportado', { description: `${movs.length} movimentações · ${arquivo.name}` });
   }
 
   async function redefinir() {
-    if (!confirm('Apagar o histórico e voltar o cadastro fictício ao estado inicial?')) return;
+    if (!confirm('Apagar o histórico e voltar o inventário de teste ao estado inicial?')) return;
     await redefinirDemonstracao(db);
-    setAviso('Demonstração redefinida.');
+    toast.success('Demonstração redefinida', { description: 'Inventário de teste restaurado e histórico apagado.' });
   }
 
   return (
-    <section aria-labelledby="hHist" className="sem-margem">
-      <h2 id="hHist">Histórico de movimentações</h2>
-      <div className="linha">
-        <label htmlFor="iFiltro" className="oculto-visual">
-          Filtrar por número
-        </label>
-        <input
-          id="iFiltro"
-          type="search"
-          className="mono filtro"
-          inputMode="numeric"
-          placeholder="Filtrar por número"
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        />
+    <div className="pagina-estreita">
+      <header className="titulo-tela">
+        <h1>Histórico de movimentações</h1>
+        <p className="nota" aria-live="polite">
+          {todas === undefined
+            ? 'Carregando…'
+            : filtro.trim()
+              ? `${movs.length} de ${todas.length} movimentações`
+              : `${todas.length} movimentações registradas neste aparelho`}
+        </p>
+      </header>
+
+      <div className="linha ferramentas">
+        <div className="busca">
+          <Search size={18} className="busca-icone" aria-hidden="true" />
+          <input
+            id="iFiltro"
+            type="search"
+            className="mono"
+            inputMode="numeric"
+            aria-label="Filtrar por número"
+            placeholder="Filtrar por número"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          />
+          {filtro && (
+            <button className="busca-limpar" onClick={() => setFiltro('')} aria-label="Limpar filtro">
+              <X size={16} />
+            </button>
+          )}
+        </div>
         <button className="btn pri" onClick={exportar} disabled={!movs.length}>
-          Exportar CSV
+          <Download size={18} /> Exportar CSV
         </button>
       </div>
-      <p className="nota contagem" aria-live="polite">
-        {todas === undefined
-          ? 'Carregando…'
-          : filtro.trim()
-            ? `${movs.length} de ${todas.length} movimentações`
-            : `${todas.length} movimentações`}
-      </p>
+
       {todas && !movs.length ? (
-        <p className="vazio">{filtro.trim() ? 'Nenhuma movimentação para este número.' : 'Nenhuma movimentação ainda. Leia uma etiqueta para começar.'}</p>
+        <div className="vazio">
+          <History size={28} />
+          <p>{filtro.trim() ? 'Nenhuma movimentação para este número.' : 'Nenhuma movimentação ainda. Leia uma etiqueta para começar.'}</p>
+        </div>
       ) : (
         <ListaMovimentacoes movs={movs} />
       )}
 
       <div className="redefinir">
-        <button className="btn link" onClick={redefinir}>
-          Redefinir demonstração
+        <button className="btn fantasma" onClick={redefinir}>
+          <RotateCcw size={16} /> Redefinir demonstração
         </button>
-        {aviso && <span className="nota"> {aviso}</span>}
       </div>
-    </section>
+    </div>
   );
 }

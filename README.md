@@ -1,12 +1,23 @@
-# Leitor de Patrimônio
+# Consultor de Patrimônios
 
-App web (PWA) para conferir, transferir e registrar bens patrimoniais lendo o
+App web (PWA) para consultar o inventário e conferir, transferir e registrar bens patrimoniais lendo o
 código de barras da etiqueta com a câmera do celular. **Demonstração** com
 dados fictícios do “Órgão Exemplo” — tudo fica salvo só no aparelho
 (IndexedDB) e funciona sem internet depois do primeiro acesso.
 
 ## O que ele faz
 
+- **Tela de entrada**: “Bem-vindo ao Consultor de Patrimônios — deseja ler uma
+  etiqueta ou fazer uma consulta?”, com os dois botões levando às abas certas
+  e um resumo do inventário.
+- **Consulta / inventário de teste**: 16 bens (6 cadeiras, 6 mesas — reta, em
+  L e circular — e 4 caixas de resmas de papel), em cartões no mesmo estilo da
+  aba Etiquetas, com busca (número, descrição, tipo ou sala) e filtro por
+  grupo.
+- **Hologramas 3D** de cada tipo de bem (Three.js + React Three Fiber, shaders
+  próprios): ficam **acima** do conteúdo no celular e **ao lado** no desktop.
+  Arraste para girar. Só são carregados quando aparecem, param de animar fora
+  da tela e respeitam “reduzir movimento”; sem WebGL, mostram um ícone.
 - **Leitura com vários decodificadores ao mesmo tempo.** A cada ~150 ms o app
   recorta a faixa da mira e roda, num Web Worker, sete decodificadores
   isolados (Code 39, Code 39 com dígito verificador, Code 128, ITF, EAN-13,
@@ -48,7 +59,7 @@ desenvolvimento já sobe com HTTPS e aceita conexões da rede.
 3. O navegador vai avisar que o certificado não é confiável (é um certificado
    de desenvolvimento gerado na hora). Toque em **Avançado → Continuar** (Chrome)
    ou **Mostrar detalhes → visitar este site** (Safari).
-4. Toque em **Ler com a câmera** e permita o uso da câmera.
+4. Toque em **Ler etiqueta** → **Ler com a câmera** e permita o uso da câmera.
 
 > Com o certificado de desenvolvimento o navegador não ativa o modo offline
 > (service worker). Para testar instalação e uso sem internet, use a versão
@@ -59,6 +70,9 @@ vez aparece a pergunta do firewall — permita em “redes privadas”.
 
 ## Roteiro para a demonstração em vídeo
 
+0. Mostre a **tela de entrada** e toque em **Fazer uma consulta**: filtre por
+   *Mesas*, toque na mesa em L e na circular para trocar o holograma (dá para
+   girar arrastando) e abra a ficha de um bem.
 1. No **PC**, abra o app → aba **Etiquetas** → escolha um bem e o formato
    **Code 39 + dígito verificador** (a etiqueta aparece grande).
 2. No **celular**, aba **Ler** → **Ler com a câmera** → aponte para a tela do PC.
@@ -116,11 +130,19 @@ src/
     feedback.ts       bip e vibração
   data/
     db.ts             IndexedDB (Dexie): bens e movimentações, ações
-    seed.ts           10 bens fictícios e salas
+    seed.ts           16 bens fictícios (cadeiras, mesas, resmas) e salas
+    tipos.ts          tipos de bem e grupos
+    inventario.ts     busca e filtro da Consulta
     lookup.ts         normalização do número (zeros à esquerda) e busca
     filtro.ts, csv.ts filtro do histórico e exportação
-  screens/            Ler, Bem, Histórico, Etiquetas
-  components/         plaqueta do candidato, etiqueta, lista de movimentações
+  holograma/
+    modelos.ts        cada tipo de bem montado com caixas e cilindros
+    Holograma3D.tsx   cena 3D (shaders de holograma, projetor, partículas)
+    Holograma.tsx     palco com HUD, carregamento sob demanda e fallback
+  screens/            Início, Ler, Consulta, Bem, Histórico, Etiquetas
+  components/         plaqueta do candidato, etiqueta, cartão, ícones…
+  router.ts           rotas por hash (#/ler, #/consulta, #/bem/0012345…)
+                      com View Transitions
 ```
 
 ## Por que o `index.html` original não funcionava
@@ -147,10 +169,19 @@ Os testes cobrem esses casos com imagens sintéticas de câmera (módulos de
 largura fracionária, fundo escuro, desfoque). Limite conhecido: ITF com barra
 fina de ~2 px **e** foco ruim — aproxime o celular.
 
+## Tecnologias
+
+Vite + React 19 + TypeScript, `@zxing/library` em Web Worker, Dexie
+(IndexedDB) com `useLiveQuery`, `vite-plugin-pwa`, Three.js com
+`@react-three/fiber`, Motion (animações), Sonner (avisos), Lucide (ícones),
+fontes Geist; CSS com cores `oklch`, `color-mix`, modo escuro automático e
+View Transitions API, processado pelo Lightning CSS.
+
 ## Testes
 
 `npm test` roda: agrupamento de candidatos e janela de leitura; busca e
 normalização (zeros à esquerda, zero extra do ITF, letras); decodificação de
 cada formato, foto girada e condições de câmera; etiquetas geradas (toda
 etiqueta de teste é lida e leva ao bem certo); banco local (ações e
-redefinição); CSV; filtro; rotas; recorte da mira.
+redefinição e migração do banco); CSV; filtro do histórico e do inventário;
+modelos 3D; rotas; recorte da mira.

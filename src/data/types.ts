@@ -1,10 +1,21 @@
 export type Estado = 'Novo' | 'Bom' | 'Regular' | 'Com avaria' | 'Não informado';
 
+/** Tipo do bem: define o ícone e o holograma. */
+export type Tipo =
+  | 'cadeira-giratoria'
+  | 'cadeira-fixa'
+  | 'mesa-reta'
+  | 'mesa-l'
+  | 'mesa-circular'
+  | 'resma'
+  | 'outro';
+
 export interface Bem {
   /** Número de tombamento como está no cadastro (com zeros). */
   numero: string;
   /** chaveTombamento(numero), indexado para a busca. */
   chave: string;
+  tipo: Tipo;
   descricao: string;
   sala: string;
   responsavel: string;

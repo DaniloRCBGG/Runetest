@@ -1,7 +1,8 @@
 import { chaveTombamento } from './lookup';
-import type { Bem } from './types';
+import type { Bem, Tipo } from './types';
 
 export const ORGAO = 'Órgão Exemplo';
+export const NOME_APP = 'Consultor de Patrimônios';
 
 export const SALAS = [
   'Sala 101 – Protocolo',
@@ -14,25 +15,34 @@ export const SALAS = [
   'Auditório',
 ] as const;
 
-const b = (numero: string, descricao: string, sala: string, responsavel: string, estado: Bem['estado']): Bem => ({
-  numero,
-  chave: chaveTombamento(numero),
-  descricao,
-  sala,
-  responsavel,
-  estado,
-});
+const b = (
+  numero: string,
+  tipo: Tipo,
+  descricao: string,
+  sala: string,
+  responsavel: string,
+  estado: Bem['estado'],
+): Bem => ({ numero, chave: chaveTombamento(numero), tipo, descricao, sala, responsavel, estado });
 
-/** Cadastro fictício para a demonstração. */
+/** Inventário fictício para a demonstração: cadeiras, mesas e resmas. */
 export const BENS_INICIAIS: readonly Bem[] = [
-  b('0012345', 'Cadeira giratória com braços', 'Sala 204 – Administração', 'Setor Administrativo', 'Bom'),
-  b('0012346', 'Mesa de escritório 1,40 m', 'Sala 204 – Administração', 'Setor Administrativo', 'Bom'),
-  b('0012347', 'Monitor 24 polegadas', 'Sala 105 – Tecnologia', 'Tecnologia da Informação', 'Regular'),
-  b('0012348', 'Computador de mesa', 'Sala 105 – Tecnologia', 'Tecnologia da Informação', 'Bom'),
-  b('0013001', 'Notebook 14 polegadas', 'Almoxarifado', 'Almoxarifado', 'Novo'),
-  b('0013002', 'Armário de aço 2 portas', 'Arquivo', 'Gestão Documental', 'Bom'),
-  b('0013003', 'Arquivo de aço 4 gavetas', 'Arquivo', 'Gestão Documental', 'Regular'),
-  b('0014010', 'Impressora multifuncional', 'Sala 101 – Protocolo', 'Protocolo Geral', 'Bom'),
-  b('0014011', 'Projetor multimídia', 'Auditório', 'Comunicação Social', 'Bom'),
-  b('0015200', 'Longarina 3 lugares', 'Recepção', 'Atendimento ao Público', 'Regular'),
+  // Cadeiras
+  b('0012345', 'cadeira-giratoria', 'Cadeira giratória com braços', 'Sala 204 – Administração', 'Setor Administrativo', 'Bom'),
+  b('0012346', 'cadeira-giratoria', 'Cadeira giratória com braços', 'Sala 204 – Administração', 'Setor Administrativo', 'Bom'),
+  b('0012347', 'cadeira-giratoria', 'Cadeira giratória espaldar alto', 'Sala 301 – Diretoria', 'Diretoria', 'Novo'),
+  b('0012348', 'cadeira-fixa', 'Cadeira fixa de interlocutor', 'Sala 301 – Diretoria', 'Diretoria', 'Bom'),
+  b('0012349', 'cadeira-fixa', 'Cadeira fixa empilhável', 'Auditório', 'Comunicação Social', 'Regular'),
+  b('0012350', 'cadeira-giratoria', 'Cadeira giratória sem braços', 'Sala 101 – Protocolo', 'Protocolo Geral', 'Regular'),
+  // Mesas
+  b('0013001', 'mesa-reta', 'Mesa reta 1,20 m', 'Sala 101 – Protocolo', 'Protocolo Geral', 'Bom'),
+  b('0013002', 'mesa-reta', 'Mesa reta 1,60 m com gaveteiro', 'Sala 204 – Administração', 'Setor Administrativo', 'Bom'),
+  b('0013003', 'mesa-l', 'Mesa em L 1,60 × 1,60 m', 'Sala 105 – Tecnologia', 'Tecnologia da Informação', 'Bom'),
+  b('0013004', 'mesa-l', 'Mesa em L 1,40 × 1,20 m', 'Sala 301 – Diretoria', 'Diretoria', 'Novo'),
+  b('0013005', 'mesa-circular', 'Mesa de reunião circular Ø 1,20 m', 'Sala 301 – Diretoria', 'Diretoria', 'Bom'),
+  b('0013006', 'mesa-circular', 'Mesa circular Ø 0,90 m', 'Recepção', 'Atendimento ao Público', 'Regular'),
+  // Resmas
+  b('0014010', 'resma', 'Caixa com 10 resmas A4 75 g/m²', 'Almoxarifado', 'Almoxarifado', 'Novo'),
+  b('0014011', 'resma', 'Caixa com 10 resmas A4 75 g/m²', 'Almoxarifado', 'Almoxarifado', 'Novo'),
+  b('0014012', 'resma', 'Caixa com 5 resmas ofício', 'Almoxarifado', 'Almoxarifado', 'Novo'),
+  b('0014013', 'resma', 'Resma A3 90 g/m²', 'Arquivo', 'Gestão Documental', 'Bom'),
 ];

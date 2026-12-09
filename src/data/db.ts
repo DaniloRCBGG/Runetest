@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { BENS_INICIAIS } from './seed';
 import { chaveTombamento } from './lookup';
-import type { Acao, Bem, Movimentacao } from './types';
+import type { Acao, Bem, Movimentacao, Tipo } from './types';
 
 export class BancoPatrimonio extends Dexie {
   bens!: Table<Bem, string>;
@@ -13,6 +13,14 @@ export class BancoPatrimonio extends Dexie {
       bens: 'numero, chave, sala',
       movimentacoes: '++id, quando, numero, chave',
     });
+    // v2: bens ganham tipo (ícone e holograma) e o inventário de teste muda.
+    // Quem já usava a v1 recebe o inventário novo; o histórico é mantido.
+    this.version(2)
+      .stores({ bens: 'numero, chave, sala, tipo' })
+      .upgrade(async (tx) => {
+        await tx.table('bens').clear();
+        await tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));
+      });
     this.on('populate', (tx) => tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b }))));
   }
 }
@@ -77,12 +85,14 @@ export async function registrarSemCadastro(
   texto: string,
   sala: string,
   descricao: string,
+  tipo: Tipo = 'outro',
 ): Promise<Movimentacao> {
   const numero = texto.trim();
   if (!numero) throw new Error('Número vazio.');
   const bem: Bem = {
     numero,
     chave: chaveTombamento(numero),
+    tipo,
     descricao: descricao.trim() || 'Bem sem cadastro',
     sala,
     responsavel: 'A definir',
