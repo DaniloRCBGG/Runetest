@@ -24,6 +24,21 @@ export interface Bem {
   estado: Estado;
   /** Encontrado em campo sem estar no cadastro oficial. */
   semCadastro?: boolean;
+  /** Foto principal do bem (id na tabela fotos). Sem foto, mostra o holograma. */
+  fotoCapa?: number;
+}
+
+/** Foto real de um bem: estado, cor, se bate com a descrição. */
+export interface FotoBem {
+  id?: number;
+  numero: string;
+  quando: number;
+  /** JPEG reduzido (lado maior até 1600 px). */
+  imagem: Blob;
+  /** JPEG pequeno para listas e cartões. */
+  miniatura: Blob;
+  largura: number;
+  altura: number;
 }
 
 export type Acao =
@@ -33,7 +48,8 @@ export type Acao =
   | 'Sem cadastro'
   | 'Incorporação'
   | 'Despacho'
-  | 'Devolução';
+  | 'Devolução'
+  | 'Foto';
 
 export interface Movimentacao {
   id?: number;

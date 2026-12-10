@@ -8,7 +8,6 @@ import {
   CircleX,
   Flashlight,
   FlashlightOff,
-  ImageUp,
   Keyboard,
   Plus,
   ScanBarcode,
@@ -21,7 +20,8 @@ import { useScanner } from '../../scanner/useScanner';
 import { MIRA } from '../../scanner/frame';
 import { avisarErro, avisarLeitura, prepararSom } from '../../scanner/feedback';
 import { avaliarLeitura, NOME_VIA, type Conferencia, type ResultadoConferencia, type ViaConferencia } from '../../almox/conferencia';
-import { IconeTipo } from '../../components/IconeTipo';
+import { BotoesImagem } from '../../components/BotoesImagem';
+import { MiniFoto } from '../../fotos/componentes';
 
 const fmtHora = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -43,7 +43,6 @@ interface Props {
 export function ConferenciaBens({ bens, conferencias, cadastro, aoConferir, aoIncluir }: Props) {
   const s = useScanner({ lembrar: false });
   const reduzir = useReducedMotion();
-  const arquivoRef = useRef<HTMLInputElement>(null);
   const viaRef = useRef<ViaConferencia>('leitura');
   const [resultado, setResultado] = useState<{ r: ResultadoConferencia; via: ViaConferencia; quando: number } | null>(null);
   const [digitado, setDigitado] = useState('');
@@ -132,7 +131,7 @@ export function ConferenciaBens({ bens, conferencias, cadastro, aoConferir, aoIn
           return (
             <li key={b.numero} className={c ? 'conf-ok' : undefined}>
               {c ? <CircleCheck size={22} className="conf-status" aria-label="Conferido" /> : <CircleDashed size={22} className="conf-status" aria-label="Aguardando" />}
-              <IconeTipo tipo={b.tipo} size={20} />
+              <MiniFoto bem={b} ampliar classe="mini-conf" />
               <span className="item-corpo">
                 <span className="item-nome">{b.descricao}</span>
                 <span className="item-meta">
@@ -198,22 +197,10 @@ export function ConferenciaBens({ bens, conferencias, cadastro, aoConferir, aoIn
             <Camera size={19} /> {feitos ? 'Ler próximo bem' : 'Ler etiqueta'}
           </button>
         )}
-        <button type="button" className="btn" onClick={() => arquivoRef.current?.click()} disabled={!bens.length || s.estado === 'foto'}>
-          <ImageUp size={19} /> Fotografar
-        </button>
-        <input
-          ref={arquivoRef}
-          className="oculto"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          tabIndex={-1}
-          aria-hidden="true"
-          data-conferencia
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (!f) return;
+        <BotoesImagem
+          marca="conferencia"
+          desabilitado={!bens.length || s.estado === 'foto'}
+          aoEscolher={(f) => {
             viaRef.current = 'foto';
             setResultado(null);
             void s.lerFoto(f);

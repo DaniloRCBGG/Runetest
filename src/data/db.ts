@@ -2,7 +2,7 @@ import Dexie, { type Table, type Transaction } from 'dexie';
 import { BENS_INICIAIS } from './seed';
 import { chaveTombamento } from './lookup';
 import { montarAlmoxInicial } from '../almox/seedAlmox';
-import type { Acao, Bem, Despacho, Entrada, Fornecedor, Material, Movimentacao, MovEstoque, Servidor, Tipo } from './types';
+import type { Acao, Bem, Despacho, Entrada, FotoBem, Fornecedor, Material, Movimentacao, MovEstoque, Servidor, Tipo } from './types';
 
 export class BancoPatrimonio extends Dexie {
   bens!: Table<Bem, string>;
@@ -13,6 +13,7 @@ export class BancoPatrimonio extends Dexie {
   entradas!: Table<Entrada, string>;
   despachos!: Table<Despacho, string>;
   movEstoque!: Table<MovEstoque, number>;
+  fotos!: Table<FotoBem, number>;
 
   constructor(nome = 'leitor-patrimonio') {
     super(nome);
@@ -46,6 +47,8 @@ export class BancoPatrimonio extends Dexie {
         await bens.bulkAdd(BENS_INICIAIS.filter((b) => !existentes.has(b.numero)).map((b) => ({ ...b })));
         await semearAlmox(tx);
       });
+    // v4: fotos reais dos bens (o holograma fica para quem não tem foto).
+    this.version(4).stores({ fotos: '++id, numero, quando' });
     this.on('populate', async (tx) => {
       await tx.table('bens').bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));
       await semearAlmox(tx);
@@ -144,7 +147,7 @@ export async function registrarSemCadastro(
 
 /** Volta o cadastro ao estado inicial e apaga o histórico (para gravar outra demonstração). */
 export async function redefinirDemonstracao(banco: BancoPatrimonio): Promise<void> {
-  const tabelas = [banco.bens, banco.movimentacoes, ...TABELAS_ALMOX.map((t) => banco.table(t))];
+  const tabelas = [banco.bens, banco.movimentacoes, banco.fotos, ...TABELAS_ALMOX.map((t) => banco.table(t))];
   await banco.transaction('rw', tabelas, async () => {
     for (const t of tabelas) await t.clear();
     await banco.bens.bulkAdd(BENS_INICIAIS.map((b) => ({ ...b })));

@@ -15,7 +15,7 @@ import { SALA_ALMOX, SALAS } from '../data/seed';
 import { TIPOS, TIPOS_ORDEM } from '../data/tipos';
 import type { Bem, Movimentacao, Tipo } from '../data/types';
 import { linkConsulta, linkDespachar, linkHistorico } from '../router';
-import { Holograma } from '../holograma/Holograma';
+import { FotosDoBem, PalcoBem } from '../fotos/componentes';
 import { ListaMovimentacoes } from '../components/ListaMovimentacoes';
 import { SeloEstado } from '../components/SeloEstado';
 import { IconeTipo } from '../components/IconeTipo';
@@ -67,7 +67,7 @@ export function TelaBem({ lido }: { lido: string }) {
 
       <div className="com-holo">
         <aside className="com-holo-palco">
-          <Holograma tipo={tipo} numero={numero} legenda={bem ? bem.sala : 'não cadastrado'} />
+          <PalcoBem bem={bem} tipo={tipo} numero={numero} legenda={bem ? bem.sala : 'não cadastrado'} />
         </aside>
         <div className="com-holo-conteudo">
           {bem === undefined ? (
@@ -77,6 +77,7 @@ export function TelaBem({ lido }: { lido: string }) {
           ) : (
             <>
               <FichaBem bem={bem} lido={lido} />
+              <FotosDoBem bem={bem} />
               <MovimentacoesDoBem bem={bem} />
             </>
           )}

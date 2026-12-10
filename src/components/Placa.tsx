@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import type { Candidato } from '../scanner/candidates';
 import type { Bem } from '../data/types';
 import { IconeTipo } from './IconeTipo';
+import { MiniFoto } from '../fotos/componentes';
 
 /** Um número candidato no formato de plaqueta de patrimônio. */
 export function Placa({ candidato, bem, aoEscolher, ordem }: { candidato: Candidato; bem: Bem | undefined; aoEscolher: () => void; ordem: number }) {
@@ -27,7 +28,7 @@ export function Placa({ candidato, bem, aoEscolher, ordem }: { candidato: Candid
               {outroNumero && <> · {bem.numero}</>}
             </span>
             <span className="placa-desc">
-              <IconeTipo tipo={bem.tipo} size={16} /> {bem.descricao}
+              {bem.fotoCapa !== undefined ? <MiniFoto bem={bem} ampliar classe="mini-placa" /> : <IconeTipo tipo={bem.tipo} size={16} />} {bem.descricao}
             </span>
           </>
         ) : (

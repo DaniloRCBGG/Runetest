@@ -1,15 +1,37 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Printer } from 'lucide-react';
+import { toast } from 'sonner';
+import { Download, Printer } from 'lucide-react';
 import { db } from '../data/db';
 import { Etiqueta } from '../components/Etiqueta';
 import { FORMATOS, type FormatoEtiqueta } from '../components/etiqueta';
+import { etiquetaPng, salvarArquivo } from '../components/etiquetaPng';
+import { useToque } from '../components/BotoesImagem';
 
 export function TelaEtiquetas({ inicial = '' }: { inicial?: string }) {
   const bens = useLiveQuery(() => db.bens.orderBy('numero').filter((b) => !b.semCadastro).toArray(), []);
   const [formato, setFormato] = useState<FormatoEtiqueta>('CODE39');
   const [escolhido, setEscolhido] = useState(inicial);
   const um = bens?.find((b) => b.numero === escolhido);
+  const toque = useToque();
+  const [gerando, setGerando] = useState(false);
+
+  async function baixar() {
+    if (!um) return;
+    setGerando(true);
+    try {
+      const png = await etiquetaPng(um.numero, formato, um.descricao);
+      const r = await salvarArquivo(png, `etiqueta-${um.numero}.png`, toque);
+      if (r !== 'cancelado')
+        toast.success(r === 'compartilhado' ? 'Etiqueta pronta para salvar' : 'Imagem da etiqueta baixada', {
+          description: `etiqueta-${um.numero}.png · use em “Da galeria” ou “Escolher imagem” para testar a leitura`,
+        });
+    } catch (e) {
+      toast.error('Não foi possível gerar a imagem', { description: (e as Error).message });
+    } finally {
+      setGerando(false);
+    }
+  }
 
   return (
     <div>
@@ -45,6 +67,14 @@ export function TelaEtiquetas({ inicial = '' }: { inicial?: string }) {
         </label>
         <button className="btn" onClick={() => window.print()}>
           <Printer size={18} /> Imprimir
+        </button>
+        <button
+          className="btn"
+          onClick={baixar}
+          disabled={!um || gerando}
+          title={um ? undefined : 'Escolha um bem para baixar a etiqueta dele'}
+        >
+          <Download size={18} /> {toque ? 'Salvar imagem' : 'Baixar imagem (PNG)'}
         </button>
       </div>
 

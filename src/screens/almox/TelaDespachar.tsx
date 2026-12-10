@@ -14,6 +14,7 @@ import { IconeTipo } from '../../components/IconeTipo';
 import { irPara, linkAlmox, linkGuia } from '../../router';
 import { Passo, iniciais, qtdUnidade } from './comum';
 import { ConferenciaBens } from './ConferenciaBens';
+import { MiniFoto } from '../../fotos/componentes';
 
 export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
   const servidores = useLiveQuery(() => db.servidores.toArray(), []);
@@ -213,9 +214,7 @@ export function TelaDespachar({ itemInicial }: { itemInicial: string }) {
                   <li key={b.numero} className={bens.has(b.numero) ? 'escolhido' : undefined}>
                     <label className="item-check">
                       <input type="checkbox" checked={bens.has(b.numero)} onChange={() => alternarBem(b.numero)} />
-                      <span className="mat-icone" aria-hidden="true">
-                        <IconeTipo tipo={b.tipo} size={20} />
-                      </span>
+                      <MiniFoto bem={b} ampliar />
                       <span className="item-corpo">
                         <span className="item-nome">{b.descricao}</span>
                         <span className="item-meta mono">Tombamento {b.numero}</span>

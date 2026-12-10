@@ -7,7 +7,7 @@ import { contarPorGrupo, filtrarInventario } from '../data/inventario';
 import { GRUPOS, TIPOS, type Grupo } from '../data/tipos';
 import { ORGAO } from '../data/seed';
 import type { Bem } from '../data/types';
-import { Holograma } from '../holograma/Holograma';
+import { MiniFoto, PalcoBem } from '../fotos/componentes';
 import { IconeTipo } from '../components/IconeTipo';
 import { CodigoBarras } from '../components/CodigoBarras';
 import { SeloEstado } from '../components/SeloEstado';
@@ -36,7 +36,7 @@ export function TelaConsulta({ selecionado }: { selecionado: string }) {
       <aside ref={palco} className="com-holo-palco" aria-label="Bem selecionado">
         {atual ? (
           <>
-            <Holograma tipo={atual.tipo} numero={atual.numero} legenda={atual.sala} />
+            <PalcoBem key={atual.numero} bem={atual} tipo={atual.tipo} numero={atual.numero} legenda={atual.sala} />
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={atual.numero}
@@ -73,7 +73,7 @@ export function TelaConsulta({ selecionado }: { selecionado: string }) {
         <header className="titulo-tela">
           <h1 id="hInv">Inventário</h1>
           <p className="nota">
-            {bens ? `${bens.length} bens de teste` : 'Carregando…'} · toque em um bem para ver o holograma
+            {bens ? `${bens.length} bens de teste` : 'Carregando…'} · toque em um bem para ver a foto ou o holograma
           </p>
         </header>
 
@@ -133,6 +133,7 @@ export function TelaConsulta({ selecionado }: { selecionado: string }) {
                     onDoubleClick={() => irPara(linkBem(b.numero))}
                   >
                     <span className="cartao-orgao">{ORGAO.toUpperCase()} · PATRIMÔNIO</span>
+                    {b.fotoCapa !== undefined && <MiniFoto bem={b} classe="cartao-foto" />}
                     <span className="cartao-tipo">
                       <IconeTipo tipo={b.tipo} size={18} /> {TIPOS[b.tipo].nome}
                     </span>

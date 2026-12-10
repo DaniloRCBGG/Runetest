@@ -1,17 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef } from 'react';
-import { Camera, Flashlight, FlashlightOff, ImageUp, RotateCcw, ScanBarcode, Square, TriangleAlert } from 'lucide-react';
+import { Camera, Flashlight, FlashlightOff, RotateCcw, ScanBarcode, Square, TriangleAlert } from 'lucide-react';
 import { db, buscarBem } from '../data/db';
 import { useScanner } from '../scanner/useScanner';
 import { MIRA } from '../scanner/frame';
 import { Placa } from '../components/Placa';
 import { DigitarNumero } from '../components/DigitarNumero';
+import { BotoesImagem } from '../components/BotoesImagem';
 import { irPara, linkBem } from '../router';
 
 export function TelaLeitor() {
   const s = useScanner();
   const listaRef = useRef<HTMLElement>(null);
-  const arquivoRef = useRef<HTMLInputElement>(null);
   const ativo = s.estado === 'lendo' || s.estado === 'abrindo';
 
   const bens = useLiveQuery(() => Promise.all(s.candidatos.map((c) => buscarBem(db, c.texto))), [s.candidatos]);
@@ -77,23 +77,7 @@ export function TelaLeitor() {
             {s.candidatos.length || s.fotoUrl ? 'Ler outra etiqueta' : 'Ler com a câmera'}
           </button>
         )}
-        <button className="btn grande" onClick={() => arquivoRef.current?.click()} disabled={s.estado === 'foto'}>
-          <ImageUp size={20} /> Fotografar etiqueta
-        </button>
-        <input
-          ref={arquivoRef}
-          className="oculto"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) void s.lerFoto(f);
-          }}
-        />
+        <BotoesImagem classe="btn grande" fotografar="Fotografar etiqueta" desabilitado={s.estado === 'foto'} aoEscolher={(f) => void s.lerFoto(f)} />
       </div>
 
       {s.erro && (

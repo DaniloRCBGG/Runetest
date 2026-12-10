@@ -25,6 +25,7 @@ import { formatarCnpj } from '../../almox/cnpj';
 import { reais } from '../../almox/dinheiro';
 import { valorDespacho, valorEntrada, valorEstoque } from '../../almox/servico';
 import { IconeTipo } from '../../components/IconeTipo';
+import { MiniFoto } from '../../fotos/componentes';
 import { SeloEstado } from '../../components/SeloEstado';
 import { linkAlmox, linkBem, linkDespachar, linkEntrada, linkGuia, linkMaterial, linkReceber, type AbaAlmox } from '../../router';
 import { BarraSaldo, SeloDespacho, SeloEntrada, SeloSituacao, fmtData, fmtDataHora, fmtQtd, unidadeDe } from './comum';
@@ -191,7 +192,7 @@ function Estoque() {
           {bens.map((b) => (
             <li key={b.numero}>
               <a className="bem-linha" href={linkBem(b.numero)}>
-                <IconeTipo tipo={b.tipo} size={20} />
+                <MiniFoto bem={b} classe="mini-pequena" />
                 <span className="bem-linha-corpo">
                   <span className="mono">{b.numero}</span>
                   <span>{b.descricao}</span>

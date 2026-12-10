@@ -22,16 +22,26 @@ dados fictícios do “Órgão Exemplo” — tudo fica salvo só no aparelho
   - **Despacho para servidor** de outro setor: escolhe o servidor, os
     materiais e/ou bens, e o app faz a **baixa automática** no estoque, passa
     os bens para a sala e a responsabilidade do servidor e gera a **guia de
-    remessa** (com termo de responsabilidade) para imprimir. O servidor
-    confirma o recebimento; uma guia em trânsito pode ser cancelada com
-    estorno.
+    remessa** (com termo de responsabilidade) para imprimir. Antes de
+    concluir, cada bem permanente é **conferido pela leitura da etiqueta**
+    (câmera, foto ou, se ilegível, número digitado), e a guia registra como
+    foi conferido. O servidor confirma o recebimento; uma guia em trânsito
+    pode ser cancelada com estorno.
   - **Recebimento de novas levas**: fornecedor conhecido ou novo (CNPJ com
     validação dos dígitos), nota fiscal, empenho e itens (do catálogo, material
     novo ou bem permanente). Fica como **recebimento provisório** até alguém
     **atestar o recebimento definitivo** — só então entra no estoque e os bens
     ganham número de tombamento (com etiqueta pronta para imprimir). A entrega
     também pode ser recusada.
-- **Hologramas 3D** de cada tipo de bem (Three.js + React Three Fiber, shaders
+- **Fotos dos bens**: na ficha do bem, *Fotografar o bem* ou escolher *Da
+  galeria*. A foto é reduzida (1600 px, ~100–300 KB) e guardada no aparelho
+  com uma miniatura; a primeira vira a **foto principal** e passa a aparecer
+  **no lugar do holograma** (dá para alternar), nos cartões da consulta, no
+  despacho, na conferência e no leitor — para comparar estado, cor e
+  descrição antes mesmo de ler o tombamento. Até 12 fotos por bem; tocar abre
+  em tela cheia para trocar a principal ou excluir. Cada foto entra no
+  histórico do bem.
+- **Hologramas 3D** de cada tipo de bem (para os que ainda não têm foto) (Three.js + React Three Fiber, shaders
   próprios): ficam **acima** do conteúdo no celular e **ao lado** no desktop.
   Arraste para girar. Só são carregados quando aparecem, param de animar fora
   da tela e respeitam “reduzir movimento”; sem WebGL, mostram um ícone.
@@ -43,14 +53,18 @@ dados fictícios do “Órgão Exemplo” — tudo fica salvo só no aparelho
   lido**, com quais decodificadores o leram e se está no cadastro. O
   funcionário toca no que confere com o número impresso — sem precisar ler de
   novo.
-- **Fotografar etiqueta** (decodifica a foto e a foto girada 90°) e
-  **digitação manual**, sempre disponíveis.
+- **Fotografar etiqueta** (decodifica a foto e a foto girada 90°), escolher
+  uma imagem **da galeria** e **digitação manual**, sempre disponíveis. No
+  celular, *Fotografar* abre a câmera e *Da galeria* as fotos salvas; no
+  computador é um só botão, *Escolher imagem*.
 - **Ficha do bem**: confirmar no local, transferir de sala, registrar avaria e,
   para número desconhecido, registrar bem sem cadastro.
 - **Histórico** com filtro por número (com ou sem zeros à esquerda) e
   exportação CSV (abre direto no Excel; no celular, abre o compartilhamento).
 - **Etiquetas de teste** (Code 39, Code 39 + dígito verificador, Code 128,
-  ITF) para ler da tela do PC ou imprimir.
+  ITF) para ler da tela do PC, imprimir ou **baixar como imagem PNG** (no
+  celular, *Salvar imagem* abre o compartilhamento para guardar nas fotos) e
+  usar na leitura pela galeria.
 - Bip e vibração ao ler; lanterna quando o aparelho permite.
 
 ## Rodar no computador
@@ -109,7 +123,10 @@ vez aparece a pergunta do firewall — permita em “redes privadas”.
 6. Teste também **ITF** (o código leva um zero extra, `00012345`, e mesmo assim
    o app acha o bem `0012345`) e **digitar** um número inexistente para
    mostrar o “Registrar bem sem cadastro”.
-7. Para recomeçar: Histórico → **Redefinir demonstração**.
+7. **Fotos**: na ficha do bem 0012351, *Fotografar o bem* — a foto substitui o
+   holograma e aparece na consulta e no despacho.
+8. Para recomeçar: Histórico → **Redefinir demonstração** (apaga também as
+   fotos).
 
 Dicas: deixe o brilho da tela do PC alto, aproxime até o código ocupar a faixa
 da mira e incline um pouco o celular para evitar o reflexo da tela.
@@ -166,6 +183,10 @@ src/
     servico.ts        despachar, confirmar, cancelar, registrar entrada,
                       atestar, recusar (transações do IndexedDB)
     seedAlmox.ts      catálogo, fornecedores, servidores e documentos de exemplo
+  fotos/
+    fotos.ts          adicionar, trocar a principal e excluir (com histórico)
+    imagem.ts         redução da foto e miniatura
+    componentes.tsx   miniatura, palco (foto ou holograma), galeria e visor
   holograma/
     modelos.ts        cada tipo de bem montado com caixas e cilindros
     Holograma3D.tsx   cena 3D (shaders de holograma, projetor, partículas)
@@ -219,4 +240,5 @@ redefinição e migração do banco); CSV; filtro do histórico e do inventário
 modelos 3D; rotas; recorte da mira; almoxarifado (custo médio, CNPJ,
 despacho atômico sem efeito parcial, conferência obrigatória dos bens por
 leitura da etiqueta, estorno, recebimento provisório e
-definitivo, tombamentos, migração do banco v2 → v3).
+definitivo, tombamentos, migração do banco v2 → v3); fotos dos bens (foto
+principal, troca, exclusão, limite, redução sem distorcer).

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, CircleCheck, PackageCheck, PackagePlus, Send, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
+import { ArrowRightLeft, Camera, CircleCheck, PackageCheck, PackagePlus, Send, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react';
 import type { Movimentacao } from '../data/types';
 import { linkBem } from '../router';
 
@@ -13,6 +13,7 @@ const ACAO: Record<Movimentacao['acao'], { classe: string; Icone: LucideIcon }> 
   Incorporação: { classe: 'acao-ok', Icone: PackageCheck },
   Despacho: { classe: 'acao-tr', Icone: Send },
   Devolução: { classe: 'acao-nc', Icone: Undo2 },
+  Foto: { classe: 'acao-foto', Icone: Camera },
 };
 
 export function ListaMovimentacoes({ movs }: { movs: readonly Movimentacao[] }) {

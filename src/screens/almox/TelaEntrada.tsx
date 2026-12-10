@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, CircleCheck, CircleX, PackageOpen, Printer, Tags } from 'lucide-react';
+import { ArrowLeft, Camera, CircleCheck, CircleX, PackageOpen, Printer, Tags } from 'lucide-react';
 import { db } from '../../data/db';
 import { ORGAO } from '../../data/seed';
 import { atestarEntrada, recusarEntrada, valorEntrada, valorItemEntrada } from '../../almox/servico';
@@ -188,7 +188,7 @@ export function TelaEntrada({ id }: { id: string }) {
               <h2>
                 <Tags size={18} /> Bens tombados
               </h2>
-              <p className="nota">Imprima as etiquetas e cole nos bens antes de despachar.</p>
+              <p className="nota">Imprima as etiquetas e cole nos bens antes de despachar. Fotografe cada bem para registrar como chegou.</p>
               <ul>
                 {tombamentos.map((t) => (
                   <li key={t}>
@@ -197,6 +197,9 @@ export function TelaEntrada({ id }: { id: string }) {
                     </a>
                     <a className="btn pequeno" href={linkEtiquetas(t)}>
                       <Tags size={15} /> Etiqueta
+                    </a>
+                    <a className="btn pequeno" href={linkBem(t)} aria-label={`Fotografar o bem ${t}`}>
+                      <Camera size={15} /> Foto
                     </a>
                   </li>
                 ))}
